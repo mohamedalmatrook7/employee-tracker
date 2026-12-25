@@ -61,6 +61,16 @@ const en: Messages = {
   "nav.switchToEnglish": "English",
   "nav.language": "Language",
 
+  // Install app (PWA)
+  "pwa.install": "Install app",
+  "pwa.iosTitle": "Install this app",
+  "pwa.iosStep1": "Open this site in Safari.",
+  "pwa.iosStep2": "Tap the Share icon.",
+  "pwa.iosStep3": "Scroll down and tap \"Add to Home Screen\".",
+  "pwa.manualTitle": "Install this app",
+  "pwa.manualSteps": "Open your browser's menu and look for \"Install app\" or \"Add to Home screen\".",
+  "pwa.gotIt": "Got it",
+
   // Supervisor profile (dashboard header)
   "profile.name": "Sana Shaker Alderazi",
   "profile.title": "Senior Psychological Counseling Specialist",
@@ -486,6 +496,16 @@ const ar: Messages = {
   "nav.switchToArabic": "العربية",
   "nav.switchToEnglish": "English",
   "nav.language": "اللغة",
+
+  // Install app (PWA)
+  "pwa.install": "تثبيت التطبيق",
+  "pwa.iosTitle": "تثبيت التطبيق",
+  "pwa.iosStep1": "افتح الموقع عبر متصفح Safari.",
+  "pwa.iosStep2": "اضغط على أيقونة المشاركة (Share).",
+  "pwa.iosStep3": "مرّر لأسفل واختر \"إضافة إلى الشاشة الرئيسية\" (Add to Home Screen).",
+  "pwa.manualTitle": "تثبيت التطبيق",
+  "pwa.manualSteps": "افتح قائمة المتصفح وابحث عن خيار \"تثبيت التطبيق\" أو \"إضافة إلى الشاشة الرئيسية\".",
+  "pwa.gotIt": "حسنًا",
 
   // Supervisor profile (dashboard header)
   "profile.name": "سناء شاكر الدرازي",

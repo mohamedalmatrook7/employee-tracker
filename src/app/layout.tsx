@@ -1,9 +1,10 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { getLocale } from "@/lib/i18n/server";
 import { dirFor } from "@/lib/i18n/config";
+import { translate } from "@/lib/i18n/dictionaries";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -20,6 +21,17 @@ export const metadata: Metadata = {
   title: "Application & Feedback Tracker",
   description:
     "Track applications assigned to your employees and record feedback on each one.",
+  // iOS metadata for opening full-screen from the home screen. The icon
+  // itself comes from src/app/apple-icon.png (Next's file convention).
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: translate("ar", "nav.appName"),
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0f172a",
 };
 
 export default function RootLayout({

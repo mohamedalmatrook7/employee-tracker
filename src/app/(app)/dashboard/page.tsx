@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/table";
 import { StatusBadge } from "@/components/status-badge";
 import { EmptyState } from "@/components/empty-state";
+import { InstallAppButton } from "@/components/install-app-button";
 import { ManagementBreakdown } from "./management-breakdown";
 import { IncomingCasesBreakdown } from "./incoming-cases-breakdown";
 
@@ -158,6 +159,7 @@ export default async function DashboardPage() {
             </p>
           </div>
         </div>
+        <InstallAppButton />
       </div>
 
       {/* Stat cards — each links to a filtered view */}
