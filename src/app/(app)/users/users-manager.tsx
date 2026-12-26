@@ -59,6 +59,24 @@ function statusVariant(status: UserRow["status"]) {
   return "pending" as const;
 }
 
+const ARABIC_DIGITS: Record<string, string> = {
+  "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4",
+  "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9",
+  "۰": "0", "۱": "1", "۲": "2", "۳": "3", "۴": "4",
+  "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9",
+};
+
+// Accepts 8-digit local numbers, +973/00973-prefixed numbers, and Arabic-Indic
+// digits. Returns digits-only with the 973 country code, or null if invalid.
+function normalizeBahrainWhatsApp(raw: string): string | null {
+  const withWesternDigits = raw.replace(/[٠-٩۰-۹]/g, (d) => ARABIC_DIGITS[d] ?? d);
+  let digits = withWesternDigits.replace(/\D/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.length === 8) digits = `973${digits}`;
+  if (digits.length !== 11 || !digits.startsWith("973")) return null;
+  return digits;
+}
+
 export function UsersManager({
   users,
   currentUserId,
@@ -84,6 +102,8 @@ export function UsersManager({
     username?: string | null;
   } | null>(null);
   const [disabling, setDisabling] = useState<UserRow | null>(null);
+  const [whatsappNumber, setWhatsappNumber] = useState("");
+  const [whatsappError, setWhatsappError] = useState(false);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -101,6 +121,8 @@ export function UsersManager({
     setEmail("");
     router.refresh();
     if (res.link) {
+      setWhatsappNumber("");
+      setWhatsappError(false);
       setLinkDialog({ title: t("users.inviteLinkTitle"), link: res.link, username });
     }
   }
@@ -136,6 +158,8 @@ export function UsersManager({
       toast.error(res.error ?? "Could not generate a link.");
       return;
     }
+    setWhatsappNumber("");
+    setWhatsappError(false);
     setLinkDialog({ title: t("users.inviteLinkTitle"), link: res.link, username: u.username });
   }
 
@@ -145,6 +169,8 @@ export function UsersManager({
       toast.error(res.error ?? "Could not generate a link.");
       return;
     }
+    setWhatsappNumber("");
+    setWhatsappError(false);
     setLinkDialog({ title: t("users.resetLinkTitle"), link: res.link, username: u.username });
   }
 
@@ -163,13 +189,15 @@ export function UsersManager({
     toast.success(t("users.linkCopied"));
   }
 
-  function shareWhatsApp(link: string, username?: string | null) {
+  function whatsappHref(link: string, username?: string | null, number?: string) {
     const text = username ? `${username}\n${link}` : link;
-    window.open(
-      `https://wa.me/?text=${encodeURIComponent(text)}`,
-      "_blank",
-      "noopener,noreferrer"
-    );
+    const trimmed = (number ?? "").trim();
+    if (!trimmed) {
+      return { href: `https://wa.me/?text=${encodeURIComponent(text)}`, valid: true };
+    }
+    const normalized = normalizeBahrainWhatsApp(trimmed);
+    if (!normalized) return { href: "", valid: false };
+    return { href: `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`, valid: true };
   }
 
   function renderActions(u: UserRow) {
@@ -413,6 +441,27 @@ export function UsersManager({
             <DialogDescription>{t("users.linkDesc")}</DialogDescription>
           </DialogHeader>
           <Input readOnly dir="ltr" value={linkDialog?.link ?? ""} />
+          <div className="space-y-2">
+            <Label htmlFor="whatsapp-number">
+              {t("users.whatsappNumber")}{" "}
+              <span className="text-muted-foreground">{t("common.optional")}</span>
+            </Label>
+            <Input
+              id="whatsapp-number"
+              value={whatsappNumber}
+              onChange={(e) => {
+                setWhatsappNumber(e.target.value);
+                setWhatsappError(false);
+              }}
+              type="tel"
+              inputMode="tel"
+              dir="ltr"
+              placeholder="+973 3666 6151"
+            />
+            {whatsappError && (
+              <p className="text-xs text-destructive">{t("users.whatsappNumberInvalid")}</p>
+            )}
+          </div>
           <DialogFooter className="gap-2 sm:justify-start">
             <Button
               type="button"
@@ -422,12 +471,27 @@ export function UsersManager({
               <Copy className="h-4 w-4" />
               {t("users.copyLink")}
             </Button>
-            <Button
-              type="button"
-              onClick={() => linkDialog && shareWhatsApp(linkDialog.link, linkDialog.username)}
-            >
-              <MessageCircle className="h-4 w-4" />
-              {t("users.shareWhatsApp")}
+            <Button type="button" asChild>
+              <a
+                href={
+                  linkDialog
+                    ? whatsappHref(linkDialog.link, linkDialog.username, whatsappNumber).href
+                    : "#"
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => {
+                  if (!linkDialog) return;
+                  const { valid } = whatsappHref(linkDialog.link, linkDialog.username, whatsappNumber);
+                  if (!valid) {
+                    e.preventDefault();
+                    setWhatsappError(true);
+                  }
+                }}
+              >
+                <MessageCircle className="h-4 w-4" />
+                {t("users.shareWhatsApp")}
+              </a>
             </Button>
           </DialogFooter>
         </DialogContent>
