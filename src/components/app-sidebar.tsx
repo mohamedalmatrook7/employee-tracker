@@ -18,9 +18,13 @@ import { NAV_LINKS, ADMIN_NAV_LINKS } from "@/components/app-nav-links";
 
 /**
  * Below `lg` the top nav can't fit every link without a scrollbar or
- * wrapped text, so this slide-in sidebar replaces it. Anchored to the
- * inline-start edge so it opens from the right in Arabic (RTL) and the
- * left in English (LTR) — same side as its trigger button in AppNav.
+ * wrapped text, so this slide-in sidebar replaces it. Opens from the right
+ * in Arabic and the left in English — same side as its trigger button in
+ * AppNav. Position and slide transform both use explicit physical
+ * left/right (not logical start/end) so they can't disagree: a logical
+ * `end-0` resolves to `left:0` under `dir="rtl"`, which combined with the
+ * always-physical `translateX()` used for the closed state previously made
+ * the panel anchor on the opposite side from the one it slid in from.
  */
 export function AppSidebar() {
   const [open, setOpen] = useState(false);
@@ -57,18 +61,20 @@ export function AppSidebar() {
           className={cn(
             "fixed inset-y-0 z-50 flex w-72 max-w-[85vw] flex-col gap-1 bg-background p-4 shadow-lg outline-none transition-transform duration-200 data-[state=open]:translate-x-0",
             rtl
-              ? "end-0 border-s data-[state=closed]:translate-x-full"
-              : "start-0 border-e data-[state=closed]:-translate-x-full"
+              ? "right-0 border-l data-[state=closed]:translate-x-full"
+              : "left-0 border-r data-[state=closed]:-translate-x-full"
           )}
         >
-          <DialogPrimitive.Title className="flex items-center justify-between pb-2 text-lg font-bold">
+          <DialogPrimitive.Title className="sr-only">
             {t("nav.appName")}
+          </DialogPrimitive.Title>
+          <div className="flex items-center justify-end pb-2">
             <DialogPrimitive.Close asChild>
               <Button variant="ghost" size="icon" aria-label={t("nav.closeMenu")}>
                 <X className="h-5 w-5" />
               </Button>
             </DialogPrimitive.Close>
-          </DialogPrimitive.Title>
+          </div>
 
           <nav className="flex flex-1 flex-col gap-1 overflow-y-auto">
             {allLinks.map((link) => {
@@ -94,7 +100,13 @@ export function AppSidebar() {
           </nav>
 
           <div className="space-y-2 border-t pt-3">
-            <p className="truncate px-1 text-sm font-medium" dir="auto">
+            <p
+              className={cn(
+                "truncate px-1 text-sm font-medium",
+                rtl ? "text-right" : "text-left"
+              )}
+              dir="auto"
+            >
               {fullName}
             </p>
             <LanguageToggle />

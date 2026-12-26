@@ -75,9 +75,9 @@ export function AppNav() {
   const allLinks = isAdmin ? [...NAV_LINKS, ...ADMIN_NAV_LINKS] : NAV_LINKS;
 
   // The desktop nav must stay on one line with no wrap and no scrollbar —
-  // wherever the full nav (app name + every link + language toggle +
-  // account button, all unwrapped) wouldn't fit on one line, fall back to
-  // the sidebar instead. Measured against an off-screen replica (`shadowRef`)
+  // wherever the full nav (every link + language toggle + account button,
+  // all unwrapped) wouldn't fit on one line, fall back to the sidebar
+  // instead. Measured against an off-screen replica (`shadowRef`)
   // of that exact content, since the visible row itself hides/shows based
   // on the very value we're computing.
   useLayoutEffect(() => {
@@ -112,7 +112,6 @@ export function AppNav() {
           sidebar even when there's plenty of room either side. */}
       <div ref={containerRef} className="flex h-14 items-center gap-x-6 px-4">
         {!fits && <AppSidebar />}
-        {fits && <span className="text-base font-bold">{t("nav.appName")}</span>}
 
         {fits && (
           <nav className="flex flex-nowrap items-center gap-1">
@@ -163,8 +162,8 @@ export function AppNav() {
         </div>
       </div>
 
-      {/* Off-screen replica of the full-nav header content (app name + every
-          link + language toggle + account button, all unwrapped), used only
+      {/* Off-screen replica of the full-nav header content (every link +
+          language toggle + account button, all unwrapped), used only
           to measure whether it fits on one line. The outer wrapper is a
           normal in-flow block (not `position: fixed`) with `height: 0` and
           `overflow: hidden` — that reliably contains the absolutely
@@ -179,7 +178,6 @@ export function AppNav() {
           dir="ltr"
           className="absolute start-0 top-0 flex w-max flex-nowrap items-center gap-x-6 whitespace-nowrap px-4"
         >
-          <span className="text-base font-bold">{t("nav.appName")}</span>
           <nav className="flex flex-nowrap items-center gap-1">
             {allLinks.map((link) => (
               <span
