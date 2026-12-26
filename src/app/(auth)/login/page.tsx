@@ -1,7 +1,6 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -9,14 +8,7 @@ import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n/provider";
 import { signInWithIdentifier } from "@/lib/actions/auth";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
@@ -59,20 +51,9 @@ function LoginForm() {
 
   return (
     <Card>
-      <CardHeader className="items-center text-center">
-        <Image
-          src="/logo_moe.png"
-          alt=""
-          width={3192}
-          height={493}
-          priority
-          className="h-10 w-auto sm:h-12"
-        />
-        <CardTitle className="text-xl">{t("login.title")}</CardTitle>
-        <CardDescription>{t("login.desc")}</CardDescription>
-      </CardHeader>
+      <h1 className="sr-only">{t("login.title")}</h1>
       <form onSubmit={onSubmit}>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-4 pt-6">
           <div className="space-y-2">
             <Label htmlFor="identifier">{t("login.identifier")}</Label>
             <Input

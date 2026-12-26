@@ -4,8 +4,6 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
-import Image from "next/image";
-
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/provider";
 import { Button } from "@/components/ui/button";
@@ -104,15 +102,7 @@ function SetPasswordForm() {
 
   return (
     <Card>
-      <CardHeader className="items-center text-center">
-        <Image
-          src="/logo_moe.png"
-          alt=""
-          width={3192}
-          height={493}
-          priority
-          className="h-10 w-auto sm:h-12"
-        />
+      <CardHeader>
         <CardTitle className="text-xl">{t("setPassword.title")}</CardTitle>
         <CardDescription>{t("setPassword.desc")}</CardDescription>
       </CardHeader>
