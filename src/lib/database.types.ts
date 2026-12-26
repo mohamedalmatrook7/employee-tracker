@@ -12,6 +12,7 @@ export type Json =
 
 export type ApplicationStatus = "pending" | "done";
 export type VisitStatus = "pending" | "done";
+export type ProfileRole = "admin" | "user";
 
 export interface Database {
   public: {
@@ -21,18 +22,42 @@ export interface Database {
           id: string;
           full_name: string | null;
           email: string | null;
+          role: ProfileRole;
+          is_active: boolean;
           created_at: string;
         };
         Insert: {
           id: string;
           full_name?: string | null;
           email?: string | null;
+          role?: ProfileRole;
+          is_active?: boolean;
           created_at?: string;
         };
         Update: {
           id?: string;
           full_name?: string | null;
           email?: string | null;
+          role?: ProfileRole;
+          is_active?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      schools: {
+        Row: {
+          id: string;
+          name: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
           created_at?: string;
         };
         Relationships: [];
@@ -370,3 +395,4 @@ export type EventVisit = Database["public"]["Tables"]["event_visits"]["Row"];
 export type Notice = Database["public"]["Tables"]["notices"]["Row"];
 export type IncomingCase =
   Database["public"]["Tables"]["incoming_cases"]["Row"];
+export type School = Database["public"]["Tables"]["schools"]["Row"];

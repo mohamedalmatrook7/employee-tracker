@@ -12,7 +12,6 @@ import {
 } from "@react-pdf/renderer";
 
 import { formatDateAr } from "@/lib/format";
-import { SUPERVISOR_NAME_AR, SUPERVISOR_TITLE_AR } from "@/lib/single-user";
 import type { Application, IncomingCase } from "@/lib/database.types";
 
 // ── Fonts ──────────────────────────────────────────────────────────
@@ -286,13 +285,6 @@ const styles = StyleSheet.create({
     marginTop: 40,
     textAlign: "center",
   },
-  coverPreparedTitle: {
-    fontSize: 10,
-    lineHeight: 1.4,
-    color: "#6b7280",
-    marginTop: 8,
-    textAlign: "center",
-  },
   // Sits below the supervisor's role (CoverCredit), never overlapping it —
   // the cover is a column flex layout, so marginTop simply stacks it after.
   coverCount: {
@@ -334,14 +326,10 @@ const styles = StyleSheet.create({
   fieldLabel: { color: "#6b7280", fontWeight: 700, direction: "rtl" },
 });
 
-// Credit line shown on every cover: "إعداد: {name}" + job title.
-function CoverCredit() {
-  return (
-    <>
-      <Text style={styles.coverPrepared}>إعداد: {SUPERVISOR_NAME_AR}</Text>
-      <Text style={styles.coverPreparedTitle}>{SUPERVISOR_TITLE_AR}</Text>
-    </>
-  );
+// Credit line shown on every cover: "إعداد: {name}" — the signed-in user who
+// generated the report.
+function CoverCredit({ name }: { name: string }) {
+  return <Text style={styles.coverPrepared}>إعداد: {name}</Text>;
 }
 
 function Footer({ generatedOn }: { generatedOn: string }) {
@@ -498,6 +486,7 @@ function EmployeeReportDocument({
   apps,
   generatedOn,
   emptyMessage,
+  preparedByName,
 }: {
   docTitle: string;
   kicker: string;
@@ -508,6 +497,7 @@ function EmployeeReportDocument({
   apps: Application[];
   generatedOn: string;
   emptyMessage: string;
+  preparedByName: string;
 }) {
   ensureFonts();
   const total = apps.length;
@@ -530,7 +520,7 @@ function EmployeeReportDocument({
           ) : null}
           {email ? <Text style={styles.coverMeta}>{email}</Text> : null}
 
-          <CoverCredit />
+          <CoverCredit name={preparedByName} />
         </View>
         <Footer generatedOn={generatedOn} />
       </Page>
@@ -617,6 +607,7 @@ export function EventReport({
   scopeLabel,
   groups,
   generatedOn,
+  preparedByName,
 }: {
   eventName: string;
   eventMonth: string | null;
@@ -624,6 +615,7 @@ export function EventReport({
   scopeLabel?: string | null;
   groups: EventReportGroup[];
   generatedOn: string;
+  preparedByName: string;
 }) {
   ensureFonts();
   const totalSchools = groups.reduce((s, g) => s + g.rows.length, 0);
@@ -652,7 +644,7 @@ export function EventReport({
             <AutoText style={styles.coverMeta}>{scopeLabel}</AutoText>
           ) : null}
 
-          <CoverCredit />
+          <CoverCredit name={preparedByName} />
         </View>
         <Footer generatedOn={generatedOn} />
       </Page>
@@ -732,6 +724,7 @@ function NoticesReportDocument({
   notices,
   generatedOn,
   emptyMessage,
+  preparedByName,
 }: {
   docTitle: string;
   kicker: string;
@@ -739,6 +732,7 @@ function NoticesReportDocument({
   notices: NoticeReportRow[];
   generatedOn: string;
   emptyMessage: string;
+  preparedByName: string;
 }) {
   ensureFonts();
 
@@ -753,7 +747,7 @@ function NoticesReportDocument({
           <Logo />
           <Text style={styles.coverKicker}>{kicker}</Text>
           <Text style={styles.coverMonth}>{heading}</Text>
-          <CoverCredit />
+          <CoverCredit name={preparedByName} />
           <Text style={styles.coverCount}>{`عدد الإشعارات: ${notices.length}`}</Text>
         </View>
         <Footer generatedOn={generatedOn} />
@@ -786,10 +780,12 @@ export function NoticesMonthlyReport({
   monthLabel,
   notices,
   generatedOn,
+  preparedByName,
 }: {
   monthLabel: string;
   notices: NoticeReportRow[];
   generatedOn: string;
+  preparedByName: string;
 }) {
   return (
     <NoticesReportDocument
@@ -799,6 +795,7 @@ export function NoticesMonthlyReport({
       notices={notices}
       generatedOn={generatedOn}
       emptyMessage="لا توجد اشعارات مسجلة لهذا الشهر."
+      preparedByName={preparedByName}
     />
   );
 }
@@ -807,9 +804,11 @@ export function NoticesMonthlyReport({
 export function NoticesAllReport({
   notices,
   generatedOn,
+  preparedByName,
 }: {
   notices: NoticeReportRow[];
   generatedOn: string;
+  preparedByName: string;
 }) {
   return (
     <NoticesReportDocument
@@ -819,6 +818,7 @@ export function NoticesAllReport({
       notices={notices}
       generatedOn={generatedOn}
       emptyMessage="لا توجد اشعارات مسجلة بعد."
+      preparedByName={preparedByName}
     />
   );
 }
@@ -830,12 +830,14 @@ export function EmployeeReport({
   email,
   apps,
   generatedOn,
+  preparedByName,
 }: {
   employeeName: string;
   position: string | null;
   email: string | null;
   apps: Application[];
   generatedOn: string;
+  preparedByName: string;
 }) {
   return (
     <EmployeeReportDocument
@@ -848,6 +850,7 @@ export function EmployeeReport({
       apps={apps}
       generatedOn={generatedOn}
       emptyMessage="لا توجد طلبات لهذا الموظف."
+      preparedByName={preparedByName}
     />
   );
 }
@@ -860,6 +863,7 @@ export function EmployeeMonthlyReport({
   monthLabel,
   apps,
   generatedOn,
+  preparedByName,
 }: {
   employeeName: string;
   position: string | null;
@@ -867,6 +871,7 @@ export function EmployeeMonthlyReport({
   monthLabel: string;
   apps: Application[];
   generatedOn: string;
+  preparedByName: string;
 }) {
   return (
     <EmployeeReportDocument
@@ -879,6 +884,7 @@ export function EmployeeMonthlyReport({
       apps={apps}
       generatedOn={generatedOn}
       emptyMessage="لا توجد طلبات مسجلة لهذا الشهر."
+      preparedByName={preparedByName}
     />
   );
 }
@@ -965,12 +971,14 @@ export function IncomingCasesReport({
   email,
   cases,
   generatedOn,
+  preparedByName,
 }: {
   employeeName: string;
   position: string | null;
   email: string | null;
   cases: IncomingCase[];
   generatedOn: string;
+  preparedByName: string;
 }) {
   ensureFonts();
   const total = cases.length;
@@ -993,7 +1001,7 @@ export function IncomingCasesReport({
           ) : null}
           {email ? <Text style={styles.coverMeta}>{email}</Text> : null}
 
-          <CoverCredit />
+          <CoverCredit name={preparedByName} />
         </View>
         <Footer generatedOn={generatedOn} />
       </Page>

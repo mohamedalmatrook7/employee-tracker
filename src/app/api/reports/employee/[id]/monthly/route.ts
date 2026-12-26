@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 
-import { createClient } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/auth";
 import {
   formatDateTimeAr,
   formatMonthLabelAr,
@@ -30,7 +30,7 @@ export async function GET(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
-  const supabase = createClient();
+  const { supabase, profile } = await requireUser();
 
   // Validate the requested month; fall back to the current month.
   const raw = request.nextUrl.searchParams.get("month") ?? "";
@@ -96,6 +96,7 @@ export async function GET(
       monthLabel,
       apps: applications,
       generatedOn,
+      preparedByName: profile.full_name ?? "",
     })
   );
 

@@ -2,16 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 
-import { createClient } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/auth";
 import { managementSchema } from "@/lib/validation";
-import { SUPERVISOR_ID } from "@/lib/single-user";
 
 type ActionResult = { error?: string };
 
-async function getSupervisorId() {
-  return { supabase: createClient(), supervisorId: SUPERVISOR_ID };
-}
-
+/** Managements are a shared reference list — only the admin may change them. */
 export async function createManagement(
   values: unknown
 ): Promise<ActionResult> {
@@ -19,15 +15,15 @@ export async function createManagement(
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
-  const { supabase, supervisorId } = await getSupervisorId();
+  const { supabase, user } = await requireAdmin();
 
   const { error } = await supabase
     .from("managements")
-    .insert({ supervisor_id: supervisorId, name: parsed.data.name });
+    .insert({ supervisor_id: user.id, name: parsed.data.name });
 
   if (error) {
     if (error.code === "23505") {
-      return { error: "You already have a management with that name." };
+      return { error: "A management with that name already exists." };
     }
     return { error: error.message };
   }
@@ -43,7 +39,7 @@ export async function renameManagement(
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
-  const { supabase } = await getSupervisorId();
+  const { supabase } = await requireAdmin();
 
   const { error } = await supabase
     .from("managements")
@@ -52,7 +48,7 @@ export async function renameManagement(
 
   if (error) {
     if (error.code === "23505") {
-      return { error: "You already have a management with that name." };
+      return { error: "A management with that name already exists." };
     }
     return { error: error.message };
   }
@@ -62,6 +58,10 @@ export async function renameManagement(
     .from("applications")
     .update({ management_name: parsed.data.name })
     .eq("management_id", id);
+  await supabase
+    .from("incoming_cases")
+    .update({ management_name: parsed.data.name })
+    .eq("management_id", id);
 
   revalidatePath("/managements");
   revalidatePath("/dashboard");
@@ -69,11 +69,14 @@ export async function renameManagement(
 }
 
 export async function deleteManagement(id: string): Promise<ActionResult> {
-  const { supabase } = await getSupervisorId();
-  // ON DELETE SET NULL detaches applications but keeps their management_name
-  // snapshot, so past applications are unaffected.
+  const { supabase } = await requireAdmin();
+  // A BEFORE DELETE trigger blocks this while any user's records reference it.
   const { error } = await supabase.from("managements").delete().eq("id", id);
-  if (error) return { error: error.message };
+  if (error) {
+    return {
+      error: error.code === "P0001" ? "IN_USE" : error.message,
+    };
+  }
   revalidatePath("/managements");
   return {};
 }

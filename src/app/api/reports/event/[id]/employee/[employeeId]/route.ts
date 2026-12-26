@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 
-import { createClient } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/auth";
 import { formatDateTimeAr } from "@/lib/format";
 import { EventReport } from "@/lib/pdf/documents";
 import { groupEventVisits, type EventVisitJoin } from "@/lib/pdf/event-groups";
@@ -18,7 +18,7 @@ export async function GET(
   request: NextRequest,
   { params }: { params: { id: string; employeeId: string } }
 ) {
-  const supabase = createClient();
+  const { supabase, profile } = await requireUser();
 
   const [{ data: event }, { data: employee }] = await Promise.all([
     supabase
@@ -80,6 +80,7 @@ export async function GET(
       scopeLabel: employee.name,
       groups,
       generatedOn,
+      preparedByName: profile.full_name ?? "",
     })
   );
 

@@ -2,9 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 
-import { createClient } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/auth";
 import { eventVisitSchema } from "@/lib/validation";
-import { SUPERVISOR_ID } from "@/lib/single-user";
 import type { Database, VisitStatus } from "@/lib/database.types";
 
 type EventVisitUpdate = Database["public"]["Tables"]["event_visits"]["Update"];
@@ -22,21 +21,19 @@ export type EventVisitRow = {
 const ROW_COLS =
   "id, school_name, visit_date, attendance_count, status, sort_order";
 
-function getAuth() {
-  return { supabase: createClient(), supervisorId: SUPERVISOR_ID };
-}
-
 /**
  * Returns the per-event visit rows for one employee, creating them the first
  * time by cloning the employee's master جدول الزيارات (visit_schedules). Each
  * event keeps its own editable copy, so edits here never touch the master or
- * other events.
+ * other events. Both event_visits and visit_schedules are private to the
+ * signed-in user — RLS (via the session client) already scopes every read and
+ * write to their own rows.
  */
 export async function loadEventSchedule(
   eventId: string,
   employeeId: string
 ): Promise<{ rows?: EventVisitRow[]; error?: string }> {
-  const { supabase, supervisorId } = getAuth();
+  const { supabase, user } = await requireUser();
 
   const { data: existing, error: exErr } = await supabase
     .from("event_visits")
@@ -59,7 +56,7 @@ export async function loadEventSchedule(
   if (!master || master.length === 0) return { rows: [] };
 
   const toInsert = master.map((m) => ({
-    supervisor_id: supervisorId,
+    supervisor_id: user.id,
     event_id: eventId,
     employee_id: employeeId,
     school_name: m.school_name,
@@ -105,7 +102,7 @@ export async function updateEventVisit(
 
   if (Object.keys(update).length === 0) return {};
 
-  const { supabase } = getAuth();
+  const { supabase } = await requireUser();
   const { error } = await supabase
     .from("event_visits")
     .update(update)
@@ -119,7 +116,7 @@ export async function addEventVisit(
   eventId: string,
   employeeId: string
 ): Promise<{ row?: EventVisitRow; error?: string }> {
-  const { supabase, supervisorId } = getAuth();
+  const { supabase, user } = await requireUser();
 
   const { data: last } = await supabase
     .from("event_visits")
@@ -135,7 +132,7 @@ export async function addEventVisit(
   const { data, error } = await supabase
     .from("event_visits")
     .insert({
-      supervisor_id: supervisorId,
+      supervisor_id: user.id,
       event_id: eventId,
       employee_id: employeeId,
       school_name: "",
@@ -152,7 +149,7 @@ export async function addEventVisit(
 export async function deleteEventVisit(
   id: string
 ): Promise<{ error?: string }> {
-  const { supabase } = getAuth();
+  const { supabase } = await requireUser();
   const { error } = await supabase.from("event_visits").delete().eq("id", id);
   if (error) return { error: error.message };
   return {};

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   ClipboardList,
@@ -10,17 +10,23 @@ import {
   Users,
   Building2,
   Inbox,
+  School,
+  UserCog,
+  LogOut,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/provider";
-import { SUPERVISOR_EMAIL } from "@/lib/single-user";
+import { useCurrentUser } from "@/lib/current-user";
+import { createClient } from "@/lib/supabase/client";
 import { LanguageToggle } from "@/components/language-toggle";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
@@ -34,11 +40,18 @@ const links = [
   { href: "/managements", labelKey: "nav.managements", icon: Building2 },
 ];
 
+const adminLinks = [
+  { href: "/schools", labelKey: "nav.schools", icon: School },
+  { href: "/users", labelKey: "nav.users", icon: UserCog },
+];
+
 export function AppNav() {
   const pathname = usePathname();
+  const router = useRouter();
   const { t } = useI18n();
+  const { profile, isAdmin } = useCurrentUser();
 
-  const fullName = t("profile.name");
+  const fullName = profile.full_name || profile.email || "?";
   const initials = fullName
     .split(" ")
     .map((p) => p[0])
@@ -47,11 +60,20 @@ export function AppNav() {
     .join("")
     .toUpperCase();
 
+  async function handleSignOut() {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.replace("/login");
+    router.refresh();
+  }
+
+  const allLinks = isAdmin ? [...links, ...adminLinks] : links;
+
   return (
     <header className="sticky top-0 z-40 border-b bg-background">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
-        <nav className="flex items-center gap-1">
-          {links.map((link) => {
+        <nav className="flex items-center gap-1 overflow-x-auto">
+          {allLinks.map((link) => {
             const active =
               pathname === link.href || pathname.startsWith(`${link.href}/`);
             const Icon = link.icon;
@@ -96,10 +118,17 @@ export function AppNav() {
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel className="flex flex-col">
                 <span>{fullName}</span>
-                <span className="text-xs font-normal text-muted-foreground">
-                  {SUPERVISOR_EMAIL}
-                </span>
+                {profile.email && (
+                  <span className="text-xs font-normal text-muted-foreground" dir="ltr">
+                    {profile.email}
+                  </span>
+                )}
               </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={handleSignOut}>
+                <LogOut className="h-4 w-4" />
+                {t("nav.signOut")}
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 
-import { createClient } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/auth";
 import {
   formatDateTimeAr,
   formatMonthLabelAr,
@@ -37,7 +37,7 @@ type NoticeJoin = {
 };
 
 export async function GET(request: NextRequest) {
-  const supabase = createClient();
+  const { supabase, profile } = await requireUser();
 
   // Validate the requested month; fall back to the current month.
   const raw = request.nextUrl.searchParams.get("month") ?? "";
@@ -93,7 +93,12 @@ export async function GET(request: NextRequest) {
   }
 
   const buffer = await renderToBuffer(
-    NoticesMonthlyReport({ monthLabel, notices, generatedOn })
+    NoticesMonthlyReport({
+      monthLabel,
+      notices,
+      generatedOn,
+      preparedByName: profile.full_name ?? "",
+    })
   );
 
   const disposition = pdfDisposition(`الاشعارات - ${monthLabel}`);

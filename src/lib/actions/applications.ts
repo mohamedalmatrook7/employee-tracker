@@ -2,17 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 
-import { createClient } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/auth";
 import { applicationSchema, feedbackSchema } from "@/lib/validation";
 import { resolveManagement } from "@/lib/managements-helpers";
-import { SUPERVISOR_ID } from "@/lib/single-user";
+import type { createClient } from "@/lib/supabase/server";
 
 type ActionResult = { error?: string; id?: string };
-
-async function getAuth() {
-  return { supabase: createClient(), supervisorId: SUPERVISOR_ID };
-}
-
 type DB = ReturnType<typeof createClient>;
 
 /**
@@ -40,10 +35,12 @@ export async function createApplication(values: unknown): Promise<ActionResult> 
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
-  const { supabase, supervisorId } = await getAuth();
+  const { supabase, user, profile } = await requireUser();
   const v = parsed.data;
 
-  // Guard: the employee must belong to this supervisor (RLS also enforces this).
+  // Employees are a shared list — just confirm it exists (RLS already
+  // scopes the select to active users, so this also fails for anyone
+  // disabled mid-session).
   const { data: employee } = await supabase
     .from("employees")
     .select("id")
@@ -53,7 +50,8 @@ export async function createApplication(values: unknown): Promise<ActionResult> 
 
   const mgmt = await resolveManagement(
     supabase,
-    supervisorId,
+    user.id,
+    profile.role === "admin",
     v.management_id ?? null,
     v.management_name ?? null
   );
@@ -61,7 +59,7 @@ export async function createApplication(values: unknown): Promise<ActionResult> 
   const { data, error } = await supabase
     .from("applications")
     .insert({
-      supervisor_id: supervisorId,
+      supervisor_id: user.id,
       employee_id: v.employee_id,
       management_id: mgmt.management_id,
       management_name: mgmt.management_name,
@@ -91,12 +89,13 @@ export async function updateApplication(
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
-  const { supabase, supervisorId } = await getAuth();
+  const { supabase, user, profile } = await requireUser();
   const v = parsed.data;
 
   const mgmt = await resolveManagement(
     supabase,
-    supervisorId,
+    user.id,
+    profile.role === "admin",
     v.management_id ?? null,
     v.management_name ?? null
   );
@@ -129,7 +128,7 @@ export async function deleteApplication(
   id: string,
   employeeId?: string
 ): Promise<ActionResult> {
-  const { supabase } = await getAuth();
+  const { supabase } = await requireUser();
   // Capture the links before deleting so we can refresh the related pages.
   const { data: existing } = await supabase
     .from("applications")
@@ -158,7 +157,7 @@ export async function saveFeedback(
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
-  const { supabase } = await getAuth();
+  const { supabase } = await requireUser();
 
   const { error } = await supabase
     .from("applications")
@@ -175,7 +174,7 @@ export async function saveFeedback(
 
 /** Clear feedback, returning the application to "pending". */
 export async function clearFeedback(id: string): Promise<ActionResult> {
-  const { supabase } = await getAuth();
+  const { supabase } = await requireUser();
   const { error } = await supabase
     .from("applications")
     .update({ feedback_text: null, feedback_date: null })

@@ -2,18 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 
-import { createClient } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/auth";
 import { noticeSchema } from "@/lib/validation";
-import { SUPERVISOR_ID } from "@/lib/single-user";
 
 type ActionResult = { error?: string; id?: string };
 
 /** Postgres unique-violation code — a duplicate notice number. */
 const UNIQUE_VIOLATION = "23505";
-
-function getAuth() {
-  return { supabase: createClient(), supervisorId: SUPERVISOR_ID };
-}
 
 /** Trim/normalize the validated form values into a DB row payload. */
 function toRow(v: {
@@ -43,12 +38,12 @@ export async function createNotice(values: unknown): Promise<ActionResult> {
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
-  const { supabase, supervisorId } = getAuth();
+  const { supabase, user } = await requireUser();
   const row = toRow(parsed.data);
 
   const { data, error } = await supabase
     .from("notices")
-    .insert({ supervisor_id: supervisorId, ...row })
+    .insert({ supervisor_id: user.id, ...row })
     .select("id")
     .single();
 
@@ -71,7 +66,7 @@ export async function updateNotice(
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
-  const { supabase } = getAuth();
+  const { supabase } = await requireUser();
   const row = toRow(parsed.data);
 
   const { error } = await supabase.from("notices").update(row).eq("id", id);
@@ -95,7 +90,7 @@ export async function setNoticeReceivedDate(
   if (receivedDate && !/^\d{4}-\d{2}-\d{2}$/.test(receivedDate)) {
     return { error: "Invalid date" };
   }
-  const { supabase } = getAuth();
+  const { supabase } = await requireUser();
   const { error } = await supabase
     .from("notices")
     .update({ received_date: receivedDate || null })
@@ -106,7 +101,7 @@ export async function setNoticeReceivedDate(
 }
 
 export async function deleteNotice(id: string): Promise<ActionResult> {
-  const { supabase } = getAuth();
+  const { supabase } = await requireUser();
   const { error } = await supabase.from("notices").delete().eq("id", id);
   if (error) return { error: error.message };
   revalidatePath("/notices");

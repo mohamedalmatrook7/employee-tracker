@@ -4,13 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/database.types";
 
 // Routes that an unauthenticated user is allowed to reach.
-const PUBLIC_PATHS = [
-  "/login",
-  "/signup",
-  "/forgot-password",
-  "/reset-password",
-  "/auth",
-];
+const PUBLIC_PATHS = ["/login", "/forgot-password", "/set-password"];
 
 function isPublicPath(pathname: string) {
   return PUBLIC_PATHS.some(
@@ -61,7 +55,7 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (user && (pathname === "/login" || pathname === "/signup")) {
+  if (user && pathname === "/login") {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     url.search = "";

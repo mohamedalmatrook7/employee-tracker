@@ -31,6 +31,8 @@ interface ManagementComboboxProps {
   onChange: (value: ManagementValue) => void;
   placeholder?: string;
   disabled?: boolean;
+  /** Hide the "create new" option — non-admins can only pick an existing one. */
+  allowCreate?: boolean;
 }
 
 /**
@@ -46,6 +48,7 @@ export function ManagementCombobox({
   onChange,
   placeholder,
   disabled,
+  allowCreate = true,
 }: ManagementComboboxProps) {
   const { t } = useI18n();
   const [open, setOpen] = React.useState(false);
@@ -56,7 +59,7 @@ export function ManagementCombobox({
   const exactMatch = managements.find(
     (m) => m.name.toLowerCase() === trimmed.toLowerCase()
   );
-  const showCreate = trimmed.length > 0 && !exactMatch;
+  const showCreate = allowCreate && trimmed.length > 0 && !exactMatch;
 
   return (
     <InlineCombobox

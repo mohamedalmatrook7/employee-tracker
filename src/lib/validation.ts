@@ -17,6 +17,11 @@ export const managementSchema = z.object({
 });
 export type ManagementInput = z.infer<typeof managementSchema>;
 
+export const schoolSchema = z.object({
+  name: z.string().trim().min(1, "Name is required").max(300),
+});
+export type SchoolInput = z.infer<typeof schoolSchema>;
+
 export const applicationSchema = z.object({
   // Just require a selection — the DB foreign key guarantees it's a real
   // employee. (Don't enforce UUID formatting here: sample/seed ids may not be

@@ -2,26 +2,21 @@
 
 import { revalidatePath } from "next/cache";
 
-import { createClient } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/auth";
 import { incomingCaseSchema } from "@/lib/validation";
 import { resolveManagement } from "@/lib/managements-helpers";
-import { SUPERVISOR_ID } from "@/lib/single-user";
 
 type ActionResult = { error?: string; id?: string };
-
-function getAuth() {
-  return { supabase: createClient(), supervisorId: SUPERVISOR_ID };
-}
 
 export async function createIncomingCase(values: unknown): Promise<ActionResult> {
   const parsed = incomingCaseSchema.safeParse(values);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
-  const { supabase, supervisorId } = getAuth();
+  const { supabase, user, profile } = await requireUser();
   const v = parsed.data;
 
-  // Guard: the employee must belong to this supervisor (RLS also enforces this).
+  // Employees are a shared list — just confirm it exists.
   const { data: employee } = await supabase
     .from("employees")
     .select("id")
@@ -31,7 +26,8 @@ export async function createIncomingCase(values: unknown): Promise<ActionResult>
 
   const mgmt = await resolveManagement(
     supabase,
-    supervisorId,
+    user.id,
+    profile.role === "admin",
     v.management_id ?? null,
     v.management_name ?? null
   );
@@ -39,7 +35,7 @@ export async function createIncomingCase(values: unknown): Promise<ActionResult>
   const { data, error } = await supabase
     .from("incoming_cases")
     .insert({
-      supervisor_id: supervisorId,
+      supervisor_id: user.id,
       employee_id: v.employee_id,
       management_id: mgmt.management_id,
       management_name: mgmt.management_name,
@@ -67,12 +63,13 @@ export async function updateIncomingCase(
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
-  const { supabase, supervisorId } = getAuth();
+  const { supabase, user, profile } = await requireUser();
   const v = parsed.data;
 
   const mgmt = await resolveManagement(
     supabase,
-    supervisorId,
+    user.id,
+    profile.role === "admin",
     v.management_id ?? null,
     v.management_name ?? null
   );
@@ -100,7 +97,7 @@ export async function updateIncomingCase(
 }
 
 export async function deleteIncomingCase(id: string): Promise<ActionResult> {
-  const { supabase } = getAuth();
+  const { supabase } = await requireUser();
   const { error } = await supabase.from("incoming_cases").delete().eq("id", id);
   if (error) return { error: error.message };
   revalidatePath("/incoming-cases");

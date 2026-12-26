@@ -1,11 +1,12 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
 import { createClient } from "@/lib/supabase/client";
+import { useI18n } from "@/lib/i18n/provider";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -29,9 +30,16 @@ export default function LoginPage() {
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get("error") === "disabled") {
+      toast.error(t("login.disabled"));
+    }
+  }, [searchParams, t]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -43,10 +51,9 @@ function LoginForm() {
     });
     if (error) {
       setLoading(false);
-      toast.error(error.message);
+      toast.error(t("login.invalidCredentials"));
       return;
     }
-    toast.success("Welcome back!");
     const redirectedFrom = searchParams.get("redirectedFrom");
     router.replace(redirectedFrom || "/dashboard");
     router.refresh();
@@ -55,20 +62,18 @@ function LoginForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-xl">Log in</CardTitle>
-        <CardDescription>
-          Enter your email and password to access your account.
-        </CardDescription>
+        <CardTitle className="text-xl">{t("login.title")}</CardTitle>
+        <CardDescription>{t("login.desc")}</CardDescription>
       </CardHeader>
       <form onSubmit={onSubmit}>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t("common.email")}</Label>
             <Input
               id="email"
               type="email"
               autoComplete="email"
-              placeholder="you@example.com"
+              dir="ltr"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -76,12 +81,12 @@ function LoginForm() {
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t("login.password")}</Label>
               <Link
                 href="/forgot-password"
                 className="text-xs text-muted-foreground underline-offset-4 hover:underline"
               >
-                Forgot password?
+                {t("login.forgotPassword")}
               </Link>
             </div>
             <Input
@@ -94,19 +99,10 @@ function LoginForm() {
             />
           </div>
         </CardContent>
-        <CardFooter className="flex flex-col gap-3">
+        <CardFooter>
           <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? "Logging in…" : "Log in"}
+            {loading ? t("login.loggingIn") : t("login.submit")}
           </Button>
-          <p className="text-center text-sm text-muted-foreground">
-            Don&apos;t have an account?{" "}
-            <Link
-              href="/signup"
-              className="font-medium text-foreground underline-offset-4 hover:underline"
-            >
-              Sign up
-            </Link>
-          </p>
         </CardFooter>
       </form>
     </Card>

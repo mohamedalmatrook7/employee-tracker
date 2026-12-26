@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download } from "lucide-react";
+import { Download, Languages } from "lucide-react";
 
 import { useI18n } from "@/lib/i18n/provider";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,38 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+
+/**
+ * The install-instructions dialog always opens in English (LTR) with its own
+ * toggle to Arabic (RTL) and back — independent of the site's language, which
+ * only controls the "Install app" button label itself.
+ */
+const DIALOG_STRINGS = {
+  en: {
+    iosTitle: "Install this app",
+    iosStep1: "Open this site in Safari.",
+    iosStep2: "Tap the Share icon.",
+    iosStep3: 'Scroll down and tap "Add to Home Screen".',
+    manualTitle: "Install this app",
+    manualSteps:
+      'Open your browser\'s menu and look for "Install app" or "Add to Home screen".',
+    gotIt: "Got it",
+    switchTo: "العربية",
+  },
+  ar: {
+    iosTitle: "تثبيت التطبيق",
+    iosStep1: "افتح الموقع عبر متصفح Safari.",
+    iosStep2: "اضغط على أيقونة المشاركة (Share).",
+    iosStep3: 'مرّر لأسفل واختر "إضافة إلى الشاشة الرئيسية" (Add to Home Screen).',
+    manualTitle: "تثبيت التطبيق",
+    manualSteps:
+      'افتح قائمة المتصفح وابحث عن خيار "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية".',
+    gotIt: "حسنًا",
+    switchTo: "English",
+  },
+} as const;
+
+type DialogLocale = keyof typeof DIALOG_STRINGS;
 
 /** Non-standard event Chrome/Edge/Android fire when the app is installable. */
 interface BeforeInstallPromptEvent extends Event {
@@ -50,6 +82,14 @@ export function InstallAppButton() {
   const [ios, setIos] = useState(false);
   const [iosDialogOpen, setIosDialogOpen] = useState(false);
   const [manualDialogOpen, setManualDialogOpen] = useState(false);
+  // Dialog always opens in English regardless of the site language.
+  const [dialogLocale, setDialogLocale] = useState<DialogLocale>("en");
+  const d = DIALOG_STRINGS[dialogLocale];
+  const dialogDir = dialogLocale === "ar" ? "rtl" : "ltr";
+
+  function toggleDialogLocale() {
+    setDialogLocale((l) => (l === "en" ? "ar" : "en"));
+  }
 
   useEffect(() => {
     setInstalled(isStandalone());
@@ -82,9 +122,11 @@ export function InstallAppButton() {
       return;
     }
     if (ios) {
+      setDialogLocale("en");
       setIosDialogOpen(true);
       return;
     }
+    setDialogLocale("en");
     setManualDialogOpen(true);
   }
 
@@ -96,34 +138,56 @@ export function InstallAppButton() {
       </Button>
 
       <Dialog open={iosDialogOpen} onOpenChange={setIosDialogOpen}>
-        <DialogContent>
+        <DialogContent dir={dialogDir}>
           <DialogHeader>
-            <DialogTitle>{t("pwa.iosTitle")}</DialogTitle>
+            <DialogTitle className="flex items-center justify-between gap-2">
+              {d.iosTitle}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="gap-1.5 text-xs font-normal"
+                onClick={toggleDialogLocale}
+              >
+                <Languages className="h-3.5 w-3.5" />
+                {d.switchTo}
+              </Button>
+            </DialogTitle>
             <DialogDescription asChild>
               <ol className="list-decimal space-y-1.5 ps-5 text-start">
-                <li>{t("pwa.iosStep1")}</li>
-                <li>{t("pwa.iosStep2")}</li>
-                <li>{t("pwa.iosStep3")}</li>
+                <li>{d.iosStep1}</li>
+                <li>{d.iosStep2}</li>
+                <li>{d.iosStep3}</li>
               </ol>
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button onClick={() => setIosDialogOpen(false)}>
-              {t("pwa.gotIt")}
-            </Button>
+            <Button onClick={() => setIosDialogOpen(false)}>{d.gotIt}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={manualDialogOpen} onOpenChange={setManualDialogOpen}>
-        <DialogContent>
+        <DialogContent dir={dialogDir}>
           <DialogHeader>
-            <DialogTitle>{t("pwa.manualTitle")}</DialogTitle>
-            <DialogDescription>{t("pwa.manualSteps")}</DialogDescription>
+            <DialogTitle className="flex items-center justify-between gap-2">
+              {d.manualTitle}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="gap-1.5 text-xs font-normal"
+                onClick={toggleDialogLocale}
+              >
+                <Languages className="h-3.5 w-3.5" />
+                {d.switchTo}
+              </Button>
+            </DialogTitle>
+            <DialogDescription>{d.manualSteps}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button onClick={() => setManualDialogOpen(false)}>
-              {t("pwa.gotIt")}
+              {d.gotIt}
             </Button>
           </DialogFooter>
         </DialogContent>

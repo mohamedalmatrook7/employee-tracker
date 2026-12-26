@@ -26,6 +26,8 @@ interface CreatableSelectProps {
   optionsHeading?: string;
   disabled?: boolean;
   id?: string;
+  /** Hide the "create new" option — for shared lists, non-admins can only pick. */
+  allowCreate?: boolean;
 }
 
 /**
@@ -43,6 +45,7 @@ export function CreatableSelect({
   optionsHeading,
   disabled,
   id,
+  allowCreate = true,
 }: CreatableSelectProps) {
   const { t } = useI18n();
   const [open, setOpen] = React.useState(false);
@@ -52,7 +55,7 @@ export function CreatableSelect({
   const exactMatch = options.find(
     (o) => o.toLowerCase() === trimmed.toLowerCase()
   );
-  const showCreate = trimmed.length > 0 && !exactMatch;
+  const showCreate = allowCreate && trimmed.length > 0 && !exactMatch;
 
   return (
     <InlineCombobox

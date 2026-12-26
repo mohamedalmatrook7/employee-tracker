@@ -7,13 +7,11 @@ import {
   Bell,
   ArrowRight,
   Mail,
-  Phone,
 } from "lucide-react";
 
 import { requireUser } from "@/lib/auth";
 import { formatDate, truncate } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
-import { SUPERVISOR_EMAIL, SUPERVISOR_PHONE } from "@/lib/single-user";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -53,7 +51,7 @@ type IncomingCaseRow = {
 };
 
 export default async function DashboardPage() {
-  const { supabase } = await requireUser();
+  const { supabase, profile } = await requireUser();
   const t = getT();
 
   const [
@@ -144,19 +142,18 @@ export default async function DashboardPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
-            {t("dashboard.welcome", { name: t("profile.name") })}
+            {t("dashboard.welcome", {
+              name: profile.full_name || profile.email || "",
+            })}
           </h1>
           <div className="mt-2 space-y-0.5 text-sm text-muted-foreground">
-            <p>{t("profile.title")}</p>
             <p>{t("profile.group")}</p>
-            <p className="flex items-center gap-1.5">
-              <Mail className="h-3.5 w-3.5 shrink-0" />
-              <span dir="ltr">{SUPERVISOR_EMAIL}</span>
-            </p>
-            <p className="flex items-center gap-1.5">
-              <Phone className="h-3.5 w-3.5 shrink-0" />
-              <span dir="ltr">{SUPERVISOR_PHONE}</span>
-            </p>
+            {profile.email && (
+              <p className="flex items-center gap-1.5">
+                <Mail className="h-3.5 w-3.5 shrink-0" />
+                <span dir="ltr">{profile.email}</span>
+              </p>
+            )}
           </div>
         </div>
         <InstallAppButton />
