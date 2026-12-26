@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 
-import { createClient } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/auth";
 import { formatDateTimeAr } from "@/lib/format";
 import { NoticesAllReport, type NoticeReportRow } from "@/lib/pdf/documents";
 import { pdfDisposition, excelDisposition } from "@/lib/pdf/filename";
@@ -22,7 +22,7 @@ type NoticeJoin = {
 };
 
 export async function GET(request: NextRequest) {
-  const supabase = createClient();
+  const { supabase, profile } = await requireUser();
 
   const { data: allNotices } = await supabase
     .from("notices")
@@ -61,7 +61,13 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  const buffer = await renderToBuffer(NoticesAllReport({ notices, generatedOn }));
+  const buffer = await renderToBuffer(
+    NoticesAllReport({
+      notices,
+      generatedOn,
+      preparedByName: profile.full_name ?? "",
+    })
+  );
 
   const disposition = pdfDisposition("الاشعارات - التقرير الشامل");
 

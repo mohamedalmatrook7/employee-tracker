@@ -2,15 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 
-import { createClient } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/auth";
 import { employeeSchema } from "@/lib/validation";
-import { SUPERVISOR_ID } from "@/lib/single-user";
 
 type ActionResult = { error?: string; id?: string };
-
-async function getAuth() {
-  return { supabase: createClient(), supervisorId: SUPERVISOR_ID };
-}
 
 function normalize(values: { name: string; position?: string; email?: string }) {
   return {
@@ -20,16 +15,17 @@ function normalize(values: { name: string; position?: string; email?: string }) 
   };
 }
 
+/** Employees are a shared reference list — only the admin may change them. */
 export async function createEmployee(values: unknown): Promise<ActionResult> {
   const parsed = employeeSchema.safeParse(values);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
-  const { supabase, supervisorId } = await getAuth();
+  const { supabase, user } = await requireAdmin();
 
   const { data, error } = await supabase
     .from("employees")
-    .insert({ supervisor_id: supervisorId, ...normalize(parsed.data) })
+    .insert({ supervisor_id: user.id, ...normalize(parsed.data) })
     .select("id")
     .single();
 
@@ -47,7 +43,7 @@ export async function updateEmployee(
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
-  const { supabase } = await getAuth();
+  const { supabase } = await requireAdmin();
 
   const { error } = await supabase
     .from("employees")
@@ -62,10 +58,14 @@ export async function updateEmployee(
 }
 
 export async function deleteEmployee(id: string): Promise<ActionResult> {
-  const { supabase } = await getAuth();
-  // ON DELETE CASCADE removes the employee's applications too.
+  const { supabase } = await requireAdmin();
+  // A BEFORE DELETE trigger blocks this while any user's records reference it.
   const { error } = await supabase.from("employees").delete().eq("id", id);
-  if (error) return { error: error.message };
+  if (error) {
+    return {
+      error: error.code === "P0001" ? "IN_USE" : error.message,
+    };
+  }
   revalidatePath("/employees");
   revalidatePath("/dashboard");
   return {};

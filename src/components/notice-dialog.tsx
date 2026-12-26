@@ -12,6 +12,7 @@ import {
 import { noticeSchema } from "@/lib/validation";
 import { todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/provider";
+import { useCurrentUser } from "@/lib/current-user";
 import { useNoticeOptions } from "@/lib/use-notice-options";
 import { useSchoolOptions } from "@/lib/use-school-options";
 import type { NoticeRow } from "@/lib/use-notices";
@@ -47,6 +48,7 @@ export function NoticeDialog({
 }: NoticeDialogProps) {
   const router = useRouter();
   const { t } = useI18n();
+  const { isAdmin } = useCurrentUser();
   const isEdit = !!notice;
   const { employees } = useNoticeOptions();
   // Shared, live school list (fixed events schools ∪ notices ∪ applications).
@@ -260,6 +262,7 @@ export function NoticeDialog({
               onChange={setSchoolName}
               placeholder={t("noticeDialog.selectSchool")}
               optionsHeading={t("noticeDialog.schoolsHeading")}
+              allowCreate={isAdmin}
             />
           </div>
 

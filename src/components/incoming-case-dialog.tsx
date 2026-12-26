@@ -11,6 +11,7 @@ import {
 import { incomingCaseSchema } from "@/lib/validation";
 import { todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/provider";
+import { useCurrentUser } from "@/lib/current-user";
 import { useLiveOptions } from "@/lib/use-live-options";
 import { useSchoolOptions } from "@/lib/use-school-options";
 import { useEmployeeSchoolOptions } from "@/lib/use-employee-school-options";
@@ -57,6 +58,7 @@ export function IncomingCaseDialog({
 }: IncomingCaseDialogProps) {
   const router = useRouter();
   const { t } = useI18n();
+  const { isAdmin } = useCurrentUser();
   const isEdit = !!incomingCase;
 
   const { employees, managements } = useLiveOptions();
@@ -209,6 +211,7 @@ export function IncomingCaseDialog({
                 managements={managements}
                 value={management}
                 onChange={setManagement}
+                allowCreate={isAdmin}
               />
             </div>
 
@@ -223,6 +226,7 @@ export function IncomingCaseDialog({
                 onChange={setSchoolName}
                 placeholder={t("incomingCaseDialog.selectSchool")}
                 optionsHeading={t("noticeDialog.schoolsHeading")}
+                allowCreate={isAdmin}
               />
             </div>
 

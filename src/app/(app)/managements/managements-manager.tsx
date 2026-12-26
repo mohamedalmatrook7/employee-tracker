@@ -20,6 +20,7 @@ import {
 } from "@/lib/actions/managements";
 import { useManagements, type ManagementRow } from "@/lib/use-managements";
 import { useI18n } from "@/lib/i18n/provider";
+import { useCurrentUser } from "@/lib/current-user";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -58,6 +59,7 @@ type Row = ManagementRow;
 export function ManagementsManager() {
   const router = useRouter();
   const { t } = useI18n();
+  const { isAdmin } = useCurrentUser();
   const managements = useManagements();
   const [newName, setNewName] = useState("");
   const [adding, setAdding] = useState(false);
@@ -96,28 +98,30 @@ export function ManagementsManager() {
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">
-            {t("managements.addCard")}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleAdd} className="flex gap-2">
-            <Input
-              placeholder={t("managements.namePlaceholder")}
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              maxLength={120}
-              dir="auto"
-            />
-            <Button type="submit" disabled={adding || !newName.trim()}>
-              <Plus className="h-4 w-4" />
-              {t("common.add")}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+      {isAdmin && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">
+              {t("managements.addCard")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleAdd} className="flex gap-2">
+              <Input
+                placeholder={t("managements.namePlaceholder")}
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                maxLength={120}
+                dir="auto"
+              />
+              <Button type="submit" disabled={adding || !newName.trim()}>
+                <Plus className="h-4 w-4" />
+                {t("common.add")}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      )}
 
       {managements === null ? (
         <div className="space-y-2 rounded-lg border bg-background p-4">
@@ -140,9 +144,11 @@ export function ManagementsManager() {
                 <TableHead className="w-32">
                   {t("managements.colApplications")}
                 </TableHead>
-                <TableHead className="w-16 text-end">
-                  {t("common.actions")}
-                </TableHead>
+                {isAdmin && (
+                  <TableHead className="w-16 text-end">
+                    {t("common.actions")}
+                  </TableHead>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -165,37 +171,39 @@ export function ManagementsManager() {
                   <TableCell className="text-muted-foreground">
                     {m.usageCount}
                   </TableCell>
-                  <TableCell
-                    className="text-end"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">{t("common.actions")}</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onSelect={() => {
-                            setEditing(m);
-                            setEditName(m.name);
-                          }}
-                        >
-                          <Pencil className="h-4 w-4" />
-                          {t("common.rename")}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          className="text-destructive focus:text-destructive"
-                          onSelect={() => setDeleting(m)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                          {t("common.delete")}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
+                  {isAdmin && (
+                    <TableCell
+                      className="text-end"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <MoreHorizontal className="h-4 w-4" />
+                            <span className="sr-only">{t("common.actions")}</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem
+                            onSelect={() => {
+                              setEditing(m);
+                              setEditName(m.name);
+                            }}
+                          >
+                            <Pencil className="h-4 w-4" />
+                            {t("common.rename")}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            className="text-destructive focus:text-destructive"
+                            onSelect={() => setDeleting(m)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                            {t("common.delete")}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>
@@ -253,8 +261,10 @@ export function ManagementsManager() {
           if (!deleting) return;
           const res = await deleteManagement(deleting.id);
           if (res.error) {
-            toast.error(res.error);
-            throw new Error(res.error);
+            const message =
+              res.error === "IN_USE" ? t("common.inUse") : res.error;
+            toast.error(message);
+            throw new Error(message);
           }
           toast.success(t("managements.deleted"));
         }}

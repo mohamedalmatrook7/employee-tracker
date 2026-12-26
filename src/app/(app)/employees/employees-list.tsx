@@ -17,6 +17,7 @@ import { deleteEmployee } from "@/lib/actions/employees";
 import type { Employee } from "@/lib/database.types";
 import { useEmployeeRows } from "@/lib/use-employee-rows";
 import { useI18n } from "@/lib/i18n/provider";
+import { useCurrentUser } from "@/lib/current-user";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -43,10 +44,18 @@ type Row = Employee & { total: number; pending: number };
 export function EmployeesList() {
   const router = useRouter();
   const { t } = useI18n();
+  const { isAdmin } = useCurrentUser();
   const employees = useEmployeeRows();
   const [addOpen, setAddOpen] = useState(false);
   const [editing, setEditing] = useState<Employee | null>(null);
   const [deleting, setDeleting] = useState<Row | null>(null);
+
+  const addAction = isAdmin ? (
+    <Button onClick={() => setAddOpen(true)}>
+      <Plus className="h-4 w-4" />
+      {t("employees.add")}
+    </Button>
+  ) : undefined;
 
   // First client-side load — show a light skeleton instead of stale data.
   if (employees === null) {
@@ -55,12 +64,7 @@ export function EmployeesList() {
         <PageHeader
           title={t("employees.title")}
           description={t("employees.subtitle")}
-          action={
-            <Button onClick={() => setAddOpen(true)}>
-              <Plus className="h-4 w-4" />
-              {t("employees.add")}
-            </Button>
-          }
+          action={addAction}
         />
         <div className="space-y-2 rounded-lg border bg-background p-4">
           {Array.from({ length: 6 }).map((_, i) => (
@@ -70,7 +74,7 @@ export function EmployeesList() {
             />
           ))}
         </div>
-        <EmployeeDialog open={addOpen} onOpenChange={setAddOpen} />
+        {isAdmin && <EmployeeDialog open={addOpen} onOpenChange={setAddOpen} />}
       </div>
     );
   }
@@ -80,12 +84,7 @@ export function EmployeesList() {
       <PageHeader
         title={t("employees.title")}
         description={t("employees.subtitle")}
-        action={
-          <Button onClick={() => setAddOpen(true)}>
-            <Plus className="h-4 w-4" />
-            {t("employees.add")}
-          </Button>
-        }
+        action={addAction}
       />
 
       {employees.length === 0 ? (
@@ -94,10 +93,12 @@ export function EmployeesList() {
           title={t("employees.none.title")}
           description={t("employees.none.desc")}
           action={
-            <Button onClick={() => setAddOpen(true)}>
-              <Plus className="h-4 w-4" />
-              {t("employees.addFirst")}
-            </Button>
+            isAdmin ? (
+              <Button onClick={() => setAddOpen(true)}>
+                <Plus className="h-4 w-4" />
+                {t("employees.addFirst")}
+              </Button>
+            ) : undefined
           }
         />
       ) : (
@@ -113,9 +114,11 @@ export function EmployeesList() {
                 <TableHead className="w-24 text-center">
                   {t("common.pending")}
                 </TableHead>
-                <TableHead className="w-16 text-end">
-                  {t("common.actions")}
-                </TableHead>
+                {isAdmin && (
+                  <TableHead className="w-16 text-end">
+                    {t("common.actions")}
+                  </TableHead>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -146,32 +149,34 @@ export function EmployeesList() {
                       <span className="text-muted-foreground">0</span>
                     )}
                   </TableCell>
-                  <TableCell
-                    className="text-end"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">{t("common.actions")}</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onSelect={() => setEditing(emp)}>
-                          <Pencil className="h-4 w-4" />
-                          {t("common.edit")}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          className="text-destructive focus:text-destructive"
-                          onSelect={() => setDeleting(emp)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                          {t("common.delete")}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
+                  {isAdmin && (
+                    <TableCell
+                      className="text-end"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <MoreHorizontal className="h-4 w-4" />
+                            <span className="sr-only">{t("common.actions")}</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onSelect={() => setEditing(emp)}>
+                            <Pencil className="h-4 w-4" />
+                            {t("common.edit")}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            className="text-destructive focus:text-destructive"
+                            onSelect={() => setDeleting(emp)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                            {t("common.delete")}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>
@@ -202,8 +207,10 @@ export function EmployeesList() {
           if (!deleting) return;
           const res = await deleteEmployee(deleting.id);
           if (res.error) {
-            toast.error(res.error);
-            throw new Error(res.error);
+            const message =
+              res.error === "IN_USE" ? t("common.inUse") : res.error;
+            toast.error(message);
+            throw new Error(message);
           }
           toast.success(t("employees.deleted"));
         }}

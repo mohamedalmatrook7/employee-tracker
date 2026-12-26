@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 
-import { createClient } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/auth";
 import { formatDateTimeAr } from "@/lib/format";
 import { IncomingCasesReport } from "@/lib/pdf/documents";
 import { pdfDisposition, excelDisposition } from "@/lib/pdf/filename";
@@ -15,7 +15,7 @@ export async function GET(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
-  const supabase = createClient();
+  const { supabase, profile } = await requireUser();
 
   const { data: employee } = await supabase
     .from("employees")
@@ -63,6 +63,7 @@ export async function GET(
       email: employee.email,
       cases,
       generatedOn,
+      preparedByName: profile.full_name ?? "",
     })
   );
 

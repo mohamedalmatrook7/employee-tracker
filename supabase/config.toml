@@ -47,12 +47,24 @@ additional_redirect_urls = ["http://127.0.0.1:3000", "http://localhost:3000"]
 jwt_expiry = 3600
 enable_refresh_token_rotation = true
 refresh_token_reuse_interval = 10
-enable_signup = true
+# This top-level flag gates the public GOTRUE_DISABLE_SIGNUP endpoint only —
+# no public signup, the admin creates every account from /users. It does
+# NOT disable the email provider, so sign-in keeps working for
+# admin-created accounts (that's the separate [auth.email] enable_signup
+# below, which must stay true). An admin.createUser() call (used by the
+# Users page and scripts/create-sana-auth-user.mjs) bypasses this flag
+# entirely since it's a service-role admin API call, not the public signup
+# endpoint.
+enable_signup = false
 
 [auth.email]
+# Must stay true — this is the email provider switch, not a signup-only
+# toggle. Setting it to false disables email logins altogether, including
+# sign-in for admin-created accounts ("Email logins are disabled").
 enable_signup = true
 double_confirm_changes = true
-# Set to false locally so signups don't require clicking a confirmation email.
+# Set to false locally so invite/recovery links don't require a second
+# confirmation email on top of the one the admin already shares.
 enable_confirmations = false
 
 [analytics]

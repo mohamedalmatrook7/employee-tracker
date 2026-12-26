@@ -2,15 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 
-import { createClient } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/auth";
 import { eventSchema } from "@/lib/validation";
-import { SUPERVISOR_ID } from "@/lib/single-user";
 
 type ActionResult = { error?: string; id?: string };
-
-function getAuth() {
-  return { supabase: createClient(), supervisorId: SUPERVISOR_ID };
-}
 
 function normalize(values: {
   name: string;
@@ -36,11 +31,11 @@ export async function createEvent(values: unknown): Promise<ActionResult> {
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
-  const { supabase, supervisorId } = getAuth();
+  const { supabase, user } = await requireUser();
 
   const { data, error } = await supabase
     .from("events")
-    .insert({ supervisor_id: supervisorId, ...normalize(parsed.data) })
+    .insert({ supervisor_id: user.id, ...normalize(parsed.data) })
     .select("id")
     .single();
 
@@ -57,7 +52,7 @@ export async function updateEvent(
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
-  const { supabase } = getAuth();
+  const { supabase } = await requireUser();
 
   const { error } = await supabase
     .from("events")
@@ -71,7 +66,7 @@ export async function updateEvent(
 }
 
 export async function deleteEvent(id: string): Promise<ActionResult> {
-  const { supabase } = getAuth();
+  const { supabase } = await requireUser();
   // ON DELETE CASCADE removes this event's per-event visit copies too.
   const { error } = await supabase.from("events").delete().eq("id", id);
   if (error) return { error: error.message };

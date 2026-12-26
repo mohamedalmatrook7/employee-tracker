@@ -5,16 +5,19 @@ import type { Database } from "@/lib/database.types";
 type DB = SupabaseClient<Database>;
 
 /**
- * Resolves a management for an application. If `id` is given, use it; otherwise
- * if a name was typed, find-or-create a management with that name (so it's
- * reusable next time) and return its id. Returns the id (or null) plus the
- * denormalized snapshot name to store on the application.
+ * Resolves a management for an application/incoming case. If `id` is given,
+ * use it; otherwise if a name was typed, find-or-create a management with
+ * that name — but only the admin may create one (managements are a shared,
+ * admin-managed reference list). A non-admin who types an unmatched name
+ * just gets a free-text snapshot on their own record, same as `school_name`.
+ * Returns the id (or null) plus the denormalized snapshot name to store.
  *
  * Not a server action — a plain helper called from within server actions.
  */
 export async function resolveManagement(
   supabase: DB,
-  supervisorId: string,
+  userId: string,
+  isAdmin: boolean,
   id: string | null | undefined,
   name: string | null | undefined
 ): Promise<{ management_id: string | null; management_name: string | null }> {
@@ -31,7 +34,6 @@ export async function resolveManagement(
   const { data: existing } = await supabase
     .from("managements")
     .select("id, name")
-    .eq("supervisor_id", supervisorId)
     .ilike("name", trimmed)
     .maybeSingle();
 
@@ -39,9 +41,13 @@ export async function resolveManagement(
     return { management_id: existing.id, management_name: existing.name };
   }
 
+  if (!isAdmin) {
+    return { management_id: null, management_name: trimmed };
+  }
+
   const { data: created, error } = await supabase
     .from("managements")
-    .insert({ supervisor_id: supervisorId, name: trimmed })
+    .insert({ supervisor_id: userId, name: trimmed })
     .select("id, name")
     .single();
 

@@ -11,6 +11,7 @@ import {
 import { applicationSchema } from "@/lib/validation";
 import { todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/provider";
+import { useCurrentUser } from "@/lib/current-user";
 import { useLiveOptions } from "@/lib/use-live-options";
 import { useSchoolOptions } from "@/lib/use-school-options";
 import type { Application } from "@/lib/database.types";
@@ -61,6 +62,7 @@ export function ApplicationDialog({
 }: ApplicationDialogProps) {
   const router = useRouter();
   const { t } = useI18n();
+  const { isAdmin } = useCurrentUser();
   const isEdit = !!application;
 
   // Live dropdowns: fetched fresh on the client so a deleted employee/management
@@ -195,6 +197,7 @@ export function ApplicationDialog({
               managements={managements}
               value={management}
               onChange={setManagement}
+              allowCreate={isAdmin}
             />
             <p className="text-xs text-muted-foreground">
               {t("appDialog.managementHint")}
@@ -243,6 +246,7 @@ export function ApplicationDialog({
               onChange={setSchoolName}
               placeholder={t("noticeDialog.selectSchool")}
               optionsHeading={t("noticeDialog.schoolsHeading")}
+              allowCreate={isAdmin}
             />
           </div>
 

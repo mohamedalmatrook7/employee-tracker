@@ -19,6 +19,7 @@ import {
 import type { Application, Employee } from "@/lib/database.types";
 import { formatDate, truncate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/provider";
+import { useCurrentUser } from "@/lib/current-user";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -57,6 +58,7 @@ type Props = {
 export function EmployeeDetail({ employee, applications }: Props) {
   const router = useRouter();
   const { t } = useI18n();
+  const { isAdmin } = useCurrentUser();
   const [editEmployeeOpen, setEditEmployeeOpen] = useState(false);
   const [addAppOpen, setAddAppOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -135,10 +137,12 @@ export function EmployeeDetail({ employee, applications }: Props) {
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setEditEmployeeOpen(true)}>
-              <Pencil className="h-4 w-4" />
-              {t("common.edit")}
-            </Button>
+            {isAdmin && (
+              <Button variant="outline" onClick={() => setEditEmployeeOpen(true)}>
+                <Pencil className="h-4 w-4" />
+                {t("common.edit")}
+              </Button>
+            )}
             <MonthlyReportButton employeeId={employee.id} />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -285,11 +289,13 @@ export function EmployeeDetail({ employee, applications }: Props) {
         )}
       </div>
 
-      <EmployeeDialog
-        open={editEmployeeOpen}
-        onOpenChange={setEditEmployeeOpen}
-        employee={employee}
-      />
+      {isAdmin && (
+        <EmployeeDialog
+          open={editEmployeeOpen}
+          onOpenChange={setEditEmployeeOpen}
+          employee={employee}
+        />
+      )}
       <ApplicationDialog
         open={addAppOpen}
         onOpenChange={setAddAppOpen}
