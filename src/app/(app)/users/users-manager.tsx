@@ -456,7 +456,7 @@ export function UsersManager({
               type="tel"
               inputMode="tel"
               dir="ltr"
-              placeholder="+973 3666 6151"
+              placeholder="3333 0000"
             />
             {whatsappError && (
               <p className="text-xs text-destructive">{t("users.whatsappNumberInvalid")}</p>
