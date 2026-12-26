@@ -48,7 +48,8 @@ const en: Messages = {
   "common.allEmployees": "All employees",
 
   // Navigation
-  "nav.appName": "Tracker",
+  "nav.appName": "Sahl",
+  "nav.appSubtitle": "Case and application tracking",
   "nav.dashboard": "Dashboard",
   "nav.applications": "Applications",
   "nav.events": "Events",
@@ -453,13 +454,16 @@ const en: Messages = {
 
   // Login
   "login.title": "Log in",
-  "login.desc": "Enter your email and password to access your account.",
+  "login.desc": "Enter your username or email and password to access your account.",
+  "login.identifier": "Username or email",
   "login.password": "Password",
   "login.forgotPassword": "Forgot password?",
   "login.loggingIn": "Logging in…",
   "login.submit": "Log in",
-  "login.invalidCredentials": "Incorrect email or password.",
+  "login.invalidCredentials": "Incorrect username/email or password.",
   "login.disabled": "Your account has been disabled. Contact the admin.",
+  "login.showPassword": "Show password",
+  "login.hidePassword": "Hide password",
 
   // Forgot password
   "forgotPassword.title": "Forgot your password?",
@@ -519,6 +523,19 @@ const en: Messages = {
   "users.linkCopied": "Link copied.",
   "users.none.title": "No users yet",
   "users.none.desc": "Add the first user above.",
+  "users.username": "Username",
+  "users.usernameHint": "3-30 characters: letters, numbers, dot and underscore.",
+  "users.usernameInvalid": "3-30 characters: English letters, numbers, dot and underscore only.",
+  "users.usernameTaken": "This username is already taken.",
+  "users.editTitle": "Edit user",
+  "users.editDesc": "Update this user's username and position.",
+  "users.noEmail": "No email",
+  "users.updated": "User updated.",
+
+  // Mobile sidebar / nav
+  "nav.menu": "Menu",
+  "nav.closeMenu": "Close menu",
+  "nav.openMenu": "Open menu",
 };
 
 const ar: Messages = {
@@ -558,7 +575,8 @@ const ar: Messages = {
   "common.allEmployees": "كل الموظفين",
 
   // Navigation
-  "nav.appName": "المتابعة",
+  "nav.appName": "سهل",
+  "nav.appSubtitle": "لمتابعة الحالات والطلبات",
   "nav.dashboard": "لوحة المعلومات",
   "nav.applications": "الطلبات",
   "nav.events": "الفعاليات",
@@ -956,13 +974,16 @@ const ar: Messages = {
 
   // Login
   "login.title": "تسجيل الدخول",
-  "login.desc": "أدخل بريدك الإلكتروني وكلمة المرور للوصول إلى حسابك.",
+  "login.desc": "أدخل اسم المستخدم أو البريد الإلكتروني وكلمة المرور للوصول إلى حسابك.",
+  "login.identifier": "اسم المستخدم أو البريد الإلكتروني",
   "login.password": "كلمة المرور",
   "login.forgotPassword": "نسيت كلمة المرور؟",
   "login.loggingIn": "جارٍ تسجيل الدخول…",
   "login.submit": "تسجيل الدخول",
-  "login.invalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+  "login.invalidCredentials": "اسم المستخدم أو البريد الإلكتروني أو كلمة المرور غير صحيحة.",
   "login.disabled": "تم تعطيل حسابك. يرجى التواصل مع المسؤول.",
+  "login.showPassword": "إظهار كلمة المرور",
+  "login.hidePassword": "إخفاء كلمة المرور",
 
   // Forgot password
   "forgotPassword.title": "نسيت كلمة المرور؟",
@@ -1022,6 +1043,19 @@ const ar: Messages = {
   "users.linkCopied": "تم نسخ الرابط.",
   "users.none.title": "لا يوجد مستخدمون بعد",
   "users.none.desc": "أضف أول مستخدم أعلاه.",
+  "users.username": "اسم المستخدم",
+  "users.usernameHint": "من 3 إلى 30 رمزًا: حروف إنجليزية وأرقام ونقطة وشرطة سفلية.",
+  "users.usernameInvalid": "من 3 إلى 30 رمزًا: حروف إنجليزية وأرقام ونقطة وشرطة سفلية فقط.",
+  "users.usernameTaken": "اسم المستخدم هذا مُستخدم بالفعل.",
+  "users.editTitle": "تعديل المستخدم",
+  "users.editDesc": "تحديث اسم المستخدم والمسمى الوظيفي لهذا المستخدم.",
+  "users.noEmail": "لا يوجد بريد إلكتروني",
+  "users.updated": "تم تحديث المستخدم.",
+
+  // Mobile sidebar / nav
+  "nav.menu": "القائمة",
+  "nav.closeMenu": "إغلاق القائمة",
+  "nav.openMenu": "فتح القائمة",
 };
 
 export const dictionaries: Record<Locale, Messages> = { en, ar };

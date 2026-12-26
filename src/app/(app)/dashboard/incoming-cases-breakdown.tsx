@@ -10,8 +10,6 @@ type Row = {
   total: number;
 };
 
-const BAR_MAX_HEIGHT = 140;
-
 export function IncomingCasesBreakdown({ data }: { data: Row[] }) {
   const { t } = useI18n();
 
@@ -24,23 +22,22 @@ export function IncomingCasesBreakdown({ data }: { data: Row[] }) {
   const max = Math.max(...data.map((r) => r.total), 1);
 
   return (
-    <div className="flex items-start gap-4 overflow-x-auto pb-1 sm:gap-6">
+    <div className="space-y-3">
       {data.map((row) => {
-        const barHeight = (row.total / max) * BAR_MAX_HEIGHT;
+        const width = (row.total / max) * 100;
         const content = (
-          <div className="flex w-16 shrink-0 flex-col items-center gap-1.5 sm:w-20">
-            <span className="text-xs font-semibold tabular-nums">
-              {row.total}
-            </span>
-            <div
-              className="flex w-8 flex-col justify-end overflow-hidden rounded-md bg-muted sm:w-10"
-              style={{ height: BAR_MAX_HEIGHT }}
-            >
-              <div className="w-full bg-sky-600" style={{ height: barHeight }} />
+          <div className="space-y-1">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="min-w-0 break-words text-xs text-muted-foreground">
+                {row.name}
+              </span>
+              <span className="shrink-0 text-xs font-semibold tabular-nums">
+                {row.total}
+              </span>
             </div>
-            <span className="text-center text-[11px] leading-tight text-muted-foreground sm:text-xs">
-              {row.name}
-            </span>
+            <div className="h-3 w-full overflow-hidden rounded-full bg-muted">
+              <div className="h-full bg-sky-600" style={{ width: `${width}%` }} />
+            </div>
           </div>
         );
 
@@ -48,8 +45,7 @@ export function IncomingCasesBreakdown({ data }: { data: Row[] }) {
           <Link
             key={row.name}
             href={`/incoming-cases?management=${encodeURIComponent(row.managementName)}`}
-            className="rounded-md transition-opacity hover:opacity-80"
-            aria-label={row.name}
+            className="block rounded-md transition-opacity hover:opacity-80"
           >
             {content}
           </Link>

@@ -130,73 +130,140 @@ export function EventsList() {
               description={t("events.noMatch.desc")}
             />
           ) : (
-            <div className="rounded-lg border bg-background">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-28">
-                      {t("events.colMonth")}
-                    </TableHead>
-                    <TableHead>{t("events.colProgram")}</TableHead>
-                    <TableHead className="w-40">
-                      {t("events.colPeriod")}
-                    </TableHead>
-                    <TableHead>{t("events.colTarget")}</TableHead>
-                    <TableHead className="w-40">
-                      {t("events.colResponsible")}
-                    </TableHead>
-                    <TableHead className="w-16 text-end">
-                      {t("common.actions")}
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {visible.map((ev) => (
-                    <TableRow
-                      key={ev.id}
-                      className="cursor-pointer"
-                      onClick={() => router.push(`/events/${ev.id}`)}
-                    >
-                      <TableCell
-                        className="whitespace-nowrap text-muted-foreground"
-                        dir="auto"
+            <>
+              {/* Table on sm+ screens */}
+              <div className="hidden rounded-lg border bg-background sm:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-28">
+                        {t("events.colMonth")}
+                      </TableHead>
+                      <TableHead>{t("events.colProgram")}</TableHead>
+                      <TableHead className="w-40">
+                        {t("events.colPeriod")}
+                      </TableHead>
+                      <TableHead>{t("events.colTarget")}</TableHead>
+                      <TableHead className="w-40">
+                        {t("events.colResponsible")}
+                      </TableHead>
+                      <TableHead className="w-16 text-end">
+                        {t("common.actions")}
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {visible.map((ev) => (
+                      <TableRow
+                        key={ev.id}
+                        className="cursor-pointer"
+                        onClick={() => router.push(`/events/${ev.id}`)}
                       >
-                        {ev.month || "—"}
-                      </TableCell>
-                      <TableCell className="font-medium" dir="auto">
-                        <Link
-                          href={`/events/${ev.id}`}
-                          className="inline-flex items-center gap-1 hover:underline"
+                        <TableCell
+                          className="whitespace-nowrap text-muted-foreground"
+                          dir="auto"
+                        >
+                          {ev.month || "—"}
+                        </TableCell>
+                        <TableCell className="font-medium" dir="auto">
+                          <Link
+                            href={`/events/${ev.id}`}
+                            className="inline-flex items-center gap-1 hover:underline"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {truncate(ev.name, 70)}
+                            <ArrowRight className="h-3 w-3 shrink-0 text-muted-foreground rtl:-scale-x-100" />
+                          </Link>
+                        </TableCell>
+                        <TableCell
+                          className="whitespace-nowrap text-muted-foreground"
+                          dir="auto"
+                        >
+                          {ev.period || "—"}
+                        </TableCell>
+                        <TableCell className="text-muted-foreground" dir="auto">
+                          {ev.target_group || "—"}
+                        </TableCell>
+                        <TableCell dir="auto">
+                          {ev.employees?.name || (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
+                        <TableCell
+                          className="text-end"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          {truncate(ev.name, 70)}
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                              >
+                                <MoreHorizontal className="h-4 w-4" />
+                                <span className="sr-only">
+                                  {t("common.actions")}
+                                </span>
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onSelect={() => setEditing(ev)}>
+                                <Pencil className="h-4 w-4" />
+                                {t("common.edit")}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                className="text-destructive focus:text-destructive"
+                                onSelect={() => setDeleting(ev)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                                {t("common.delete")}
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Stacked cards below sm */}
+              <div className="grid gap-3 sm:hidden">
+                {visible.map((ev) => (
+                  <div
+                    key={ev.id}
+                    className="min-w-0 cursor-pointer rounded-lg border bg-background p-4"
+                    onClick={() => router.push(`/events/${ev.id}`)}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 space-y-1">
+                        <Link
+                          href={`/events/${ev.id}`}
+                          className="flex w-full min-w-0 items-center gap-1 font-medium hover:underline"
+                          dir="auto"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <span className="truncate">{ev.name}</span>
                           <ArrowRight className="h-3 w-3 shrink-0 text-muted-foreground rtl:-scale-x-100" />
                         </Link>
-                      </TableCell>
-                      <TableCell
-                        className="whitespace-nowrap text-muted-foreground"
-                        dir="auto"
-                      >
-                        {ev.period || "—"}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground" dir="auto">
-                        {ev.target_group || "—"}
-                      </TableCell>
-                      <TableCell dir="auto">
-                        {ev.employees?.name || (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell
-                        className="text-end"
-                        onClick={(e) => e.stopPropagation()}
-                      >
+                        <p className="text-sm text-muted-foreground" dir="auto">
+                          {ev.month || "—"}
+                          {ev.period ? ` · ${ev.period}` : ""}
+                        </p>
+                        <p className="truncate text-sm text-muted-foreground" dir="auto">
+                          {ev.target_group || "—"}
+                        </p>
+                        <p className="truncate text-sm text-muted-foreground" dir="auto">
+                          {ev.employees?.name || "—"}
+                        </p>
+                      </div>
+                      <div onClick={(e) => e.stopPropagation()}>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-8 w-8"
+                              className="h-8 w-8 shrink-0"
                             >
                               <MoreHorizontal className="h-4 w-4" />
                               <span className="sr-only">
@@ -218,12 +285,12 @@ export function EventsList() {
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
           )}
         </div>
       )}

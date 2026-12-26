@@ -18,9 +18,8 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Application & Feedback Tracker",
-  description:
-    "Track applications assigned to your employees and record feedback on each one.",
+  title: `${translate("ar", "nav.appName")} — ${translate("ar", "nav.appSubtitle")}`,
+  description: translate("ar", "nav.appSubtitle"),
   // iOS metadata for opening full-screen from the home screen. The icon
   // itself comes from src/app/apple-icon.png (Next's file convention).
   appleWebApp: {
@@ -32,6 +31,9 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#0f172a",
+  width: "device-width",
+  initialScale: 1,
+  minimumScale: 1,
 };
 
 export default function RootLayout({

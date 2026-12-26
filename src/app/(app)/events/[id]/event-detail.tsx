@@ -342,54 +342,185 @@ export function EventDetail({
                   {t("eventDetail.emptySchedule")}
                 </p>
               ) : (
-                <div className="overflow-x-auto rounded-lg border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-10 text-center">#</TableHead>
-                        <TableHead className="min-w-[220px]">
-                          {t("eventDetail.colSchool")}
-                        </TableHead>
-                        <TableHead className="w-40">
-                          {t("eventDetail.colDate")}
-                        </TableHead>
-                        <TableHead className="w-28">
-                          {t("eventDetail.colAttendance")}
-                        </TableHead>
-                        <TableHead className="w-32">
-                          {t("eventDetail.colStatus")}
-                        </TableHead>
-                        <TableHead className="w-12" />
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {rows!.map((row, i) => (
-                        <TableRow
-                          key={row.id}
-                          className={cn(
-                            row.status === "done" &&
-                              "bg-green-50/70 hover:bg-green-50"
-                          )}
-                        >
-                          <TableCell className="text-center text-muted-foreground">
-                            {i + 1}
-                          </TableCell>
-                          <TableCell>
-                            <Input
-                              value={row.school_name}
-                              dir="auto"
-                              placeholder={t("eventDetail.schoolPlaceholder")}
-                              onChange={(e) =>
-                                setLocal(row.id, { school_name: e.target.value })
-                              }
-                              onBlur={(e) => {
-                                const v = e.target.value.trim();
-                                if (v) persist(row.id, { school_name: v });
-                              }}
-                              className="h-10 leading-normal"
-                            />
-                          </TableCell>
-                          <TableCell>
+                <>
+                  {/* Grid on sm+ screens where every column fits */}
+                  <div className="hidden overflow-hidden rounded-lg border sm:block">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-10 text-center">#</TableHead>
+                          <TableHead>{t("eventDetail.colSchool")}</TableHead>
+                          <TableHead className="w-40">
+                            {t("eventDetail.colDate")}
+                          </TableHead>
+                          <TableHead className="w-28">
+                            {t("eventDetail.colAttendance")}
+                          </TableHead>
+                          <TableHead className="w-32">
+                            {t("eventDetail.colStatus")}
+                          </TableHead>
+                          <TableHead className="w-12" />
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {rows!.map((row, i) => (
+                          <TableRow
+                            key={row.id}
+                            className={cn(
+                              row.status === "done" &&
+                                "bg-green-50/70 hover:bg-green-50"
+                            )}
+                          >
+                            <TableCell className="text-center text-muted-foreground">
+                              {i + 1}
+                            </TableCell>
+                            <TableCell>
+                              <Input
+                                value={row.school_name}
+                                dir="auto"
+                                placeholder={t("eventDetail.schoolPlaceholder")}
+                                onChange={(e) =>
+                                  setLocal(row.id, { school_name: e.target.value })
+                                }
+                                onBlur={(e) => {
+                                  const v = e.target.value.trim();
+                                  if (v) persist(row.id, { school_name: v });
+                                }}
+                                className="h-10 leading-normal"
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <Input
+                                type="date"
+                                value={row.visit_date ?? ""}
+                                onChange={(e) =>
+                                  persist(row.id, {
+                                    visit_date: e.target.value || null,
+                                  })
+                                }
+                                className="h-10 w-fit"
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <Input
+                                type="number"
+                                min={0}
+                                inputMode="numeric"
+                                value={
+                                  row.attendance_count === null
+                                    ? ""
+                                    : row.attendance_count
+                                }
+                                onChange={(e) =>
+                                  setLocal(row.id, {
+                                    attendance_count:
+                                      e.target.value === ""
+                                        ? null
+                                        : Number(e.target.value),
+                                  })
+                                }
+                                onBlur={(e) =>
+                                  persist(row.id, {
+                                    attendance_count:
+                                      e.target.value === ""
+                                        ? null
+                                        : Math.max(0, Number(e.target.value)),
+                                  })
+                                }
+                                className="h-10"
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <Button
+                                type="button"
+                                variant={
+                                  row.status === "done" ? "default" : "outline"
+                                }
+                                size="sm"
+                                className={cn(
+                                  "h-8 gap-1",
+                                  row.status === "done" &&
+                                    "bg-green-600 text-white hover:bg-green-700"
+                                )}
+                                onClick={() => toggleStatus(row)}
+                              >
+                                {row.status === "done" ? (
+                                  <CheckCircle2 className="h-4 w-4" />
+                                ) : (
+                                  <Circle className="h-4 w-4" />
+                                )}
+                                {row.status === "done"
+                                  ? t("common.done")
+                                  : t("common.pending")}
+                              </Button>
+                            </TableCell>
+                            <TableCell>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-destructive hover:text-destructive"
+                                onClick={() => setDeletingRow(row)}
+                                aria-label={t("eventDetail.deleteRow")}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+
+                  {/* Stacked cards below sm — same fields, same handlers */}
+                  <div className="grid gap-3 sm:hidden">
+                    {rows!.map((row, i) => (
+                      <div
+                        key={row.id}
+                        className={cn(
+                          "min-w-0 space-y-3 rounded-lg border bg-background p-4",
+                          row.status === "done" && "bg-green-50/70"
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-medium text-muted-foreground">
+                            #{i + 1}
+                          </span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 shrink-0 text-destructive hover:text-destructive"
+                            onClick={() => setDeletingRow(row)}
+                            aria-label={t("eventDetail.deleteRow")}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <Label className="text-xs text-muted-foreground">
+                            {t("eventDetail.colSchool")}
+                          </Label>
+                          <Input
+                            value={row.school_name}
+                            dir="auto"
+                            placeholder={t("eventDetail.schoolPlaceholder")}
+                            onChange={(e) =>
+                              setLocal(row.id, { school_name: e.target.value })
+                            }
+                            onBlur={(e) => {
+                              const v = e.target.value.trim();
+                              if (v) persist(row.id, { school_name: v });
+                            }}
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-1.5">
+                            <Label className="text-xs text-muted-foreground">
+                              {t("eventDetail.colDate")}
+                            </Label>
                             <Input
                               type="date"
                               value={row.visit_date ?? ""}
@@ -398,10 +529,12 @@ export function EventDetail({
                                   visit_date: e.target.value || null,
                                 })
                               }
-                              className="h-10 w-fit"
                             />
-                          </TableCell>
-                          <TableCell>
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label className="text-xs text-muted-foreground">
+                              {t("eventDetail.colAttendance")}
+                            </Label>
                             <Input
                               type="number"
                               min={0}
@@ -427,50 +560,34 @@ export function EventDetail({
                                       : Math.max(0, Number(e.target.value)),
                                 })
                               }
-                              className="h-10"
                             />
-                          </TableCell>
-                          <TableCell>
-                            <Button
-                              type="button"
-                              variant={
-                                row.status === "done" ? "default" : "outline"
-                              }
-                              size="sm"
-                              className={cn(
-                                "h-8 gap-1",
-                                row.status === "done" &&
-                                  "bg-green-600 text-white hover:bg-green-700"
-                              )}
-                              onClick={() => toggleStatus(row)}
-                            >
-                              {row.status === "done" ? (
-                                <CheckCircle2 className="h-4 w-4" />
-                              ) : (
-                                <Circle className="h-4 w-4" />
-                              )}
-                              {row.status === "done"
-                                ? t("common.done")
-                                : t("common.pending")}
-                            </Button>
-                          </TableCell>
-                          <TableCell>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 text-destructive hover:text-destructive"
-                              onClick={() => setDeletingRow(row)}
-                              aria-label={t("eventDetail.deleteRow")}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                          </div>
+                        </div>
+
+                        <Button
+                          type="button"
+                          variant={row.status === "done" ? "default" : "outline"}
+                          size="sm"
+                          className={cn(
+                            "w-full gap-1",
+                            row.status === "done" &&
+                              "bg-green-600 text-white hover:bg-green-700"
+                          )}
+                          onClick={() => toggleStatus(row)}
+                        >
+                          {row.status === "done" ? (
+                            <CheckCircle2 className="h-4 w-4" />
+                          ) : (
+                            <Circle className="h-4 w-4" />
+                          )}
+                          {row.status === "done"
+                            ? t("common.done")
+                            : t("common.pending")}
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </>
               )}
 
               <Button type="button" variant="outline" size="sm" onClick={addRow}>

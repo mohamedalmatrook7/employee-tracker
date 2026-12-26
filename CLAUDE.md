@@ -30,6 +30,19 @@ records. They only share the reference lists that fill the dropdowns.
   user administration (`src/lib/actions/users.ts`): creating auth users,
   `generateLink`, disabling/enabling, listing `auth.users` metadata. Never
   use it for normal app data.
+  - Exception: `src/lib/auth/resolve-login-email.ts` (server-only module
+    used by `signInWithIdentifier` in `src/lib/actions/auth.ts`) also uses
+    it, to look up the email behind a username/no-email account before
+    `signInWithPassword`. This is read-only (profile lookup +
+    `auth.admin.getUserById`) and never returns anything to the browser;
+    it exists because that lookup has no RLS-safe path for an
+    unauthenticated request.
+- `profiles.username` / `profiles.position` — optional, admin-set-only
+  (no column grant to `authenticated`, same pattern as `role`/`is_active`).
+  Username is unique ignoring case, lowercase, 3-30 chars of
+  `[a-z0-9._]`. A user with no real email gets a generated internal
+  `auth.users.email` so Supabase Auth still has an address to key off of;
+  `profiles.email` stays `null` for them so the UI/reports never show it.
 - `src/lib/auth.ts` — `requireUser()` verifies the session + active status
   and loads the profile; `requireAdmin()` additionally requires
   `role === "admin"`. Call one of these at the top of every page, server

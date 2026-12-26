@@ -126,7 +126,7 @@ export function NoticesList() {
             </SelectContent>
           </Select>
         )}
-        <div className="ms-auto flex items-center gap-2">
+        <div className="ms-auto flex flex-wrap items-center gap-2">
           <MonthlyNoticesReportButton />
           <AllNoticesReportButton />
           <Button onClick={() => setAddOpen(true)}>
@@ -154,58 +154,107 @@ export function NoticesList() {
           description={t("notices.noMatch.desc")}
         />
       ) : (
-        <div className="rounded-lg border bg-background">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-24">{t("notices.colNumber")}</TableHead>
-                <TableHead>{t("notices.colStudent")}</TableHead>
-                <TableHead className="w-32">{t("notices.colCpr")}</TableHead>
-                <TableHead>{t("notices.colEmployee")}</TableHead>
-                <TableHead>{t("notices.colSchool")}</TableHead>
-                <TableHead>{t("notices.colType")}</TableHead>
-                <TableHead className="w-28">{t("notices.colDate")}</TableHead>
-                <TableHead className="w-32">
-                  {t("notices.colReceivedDate")}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {visible.map((n) => (
-                <TableRow
-                  key={n.id}
-                  className="cursor-pointer"
-                  onClick={() => router.push(`/notices/${n.notice_number}`)}
-                >
-                  <TableCell className="font-medium" dir="auto">
-                    {n.notice_number}
-                  </TableCell>
-                  <TableCell className="font-medium" dir="auto">
-                    {n.student_name}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground" dir="auto">
-                    {n.cpr || "—"}
-                  </TableCell>
-                  <TableCell dir="auto">{n.employees?.name ?? "—"}</TableCell>
-                  <TableCell className="text-muted-foreground" dir="auto">
-                    {n.school_name || "—"}
-                  </TableCell>
-                  <TableCell dir="auto">{n.problem_type || "—"}</TableCell>
-                  <TableCell className="whitespace-nowrap" dir="ltr">
-                    {formatDate(n.notice_date)}
-                  </TableCell>
-                  <TableCell
-                    className="whitespace-nowrap"
+        <>
+          {/* Table on lg+ screens — 8 columns need more room than sm/md give */}
+          <div className="hidden rounded-lg border bg-background lg:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-24">{t("notices.colNumber")}</TableHead>
+                  <TableHead>{t("notices.colStudent")}</TableHead>
+                  <TableHead className="w-32">{t("notices.colCpr")}</TableHead>
+                  <TableHead>{t("notices.colEmployee")}</TableHead>
+                  <TableHead>{t("notices.colSchool")}</TableHead>
+                  <TableHead>{t("notices.colType")}</TableHead>
+                  <TableHead className="w-28">{t("notices.colDate")}</TableHead>
+                  <TableHead className="w-32">
+                    {t("notices.colReceivedDate")}
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {visible.map((n) => (
+                  <TableRow
+                    key={n.id}
+                    className="cursor-pointer"
+                    onClick={() => router.push(`/notices/${n.notice_number}`)}
+                  >
+                    <TableCell className="font-medium" dir="auto">
+                      {n.notice_number}
+                    </TableCell>
+                    <TableCell className="font-medium" dir="auto">
+                      {n.student_name}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground" dir="auto">
+                      {n.cpr || "—"}
+                    </TableCell>
+                    <TableCell dir="auto">{n.employees?.name ?? "—"}</TableCell>
+                    <TableCell className="text-muted-foreground" dir="auto">
+                      {n.school_name || "—"}
+                    </TableCell>
+                    <TableCell dir="auto">{n.problem_type || "—"}</TableCell>
+                    <TableCell className="whitespace-nowrap" dir="ltr">
+                      {formatDate(n.notice_date)}
+                    </TableCell>
+                    <TableCell
+                      className="whitespace-nowrap"
+                      dir="ltr"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <ReceivedDateCell notice={n} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Stacked cards below sm */}
+          <div className="grid gap-3 lg:hidden">
+            {visible.map((n) => (
+              <div
+                key={n.id}
+                className="min-w-0 cursor-pointer rounded-lg border bg-background p-4"
+                onClick={() => router.push(`/notices/${n.notice_number}`)}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate font-medium" dir="auto">
+                        {n.notice_number}
+                      </span>
+                      <span className="whitespace-nowrap text-sm text-muted-foreground" dir="ltr">
+                        {formatDate(n.notice_date)}
+                      </span>
+                    </div>
+                    <p className="truncate font-medium" dir="auto">
+                      {n.student_name}
+                    </p>
+                    <p className="truncate text-sm text-muted-foreground" dir="auto">
+                      {n.cpr || "—"}
+                    </p>
+                    <p className="truncate text-sm text-muted-foreground" dir="auto">
+                      {n.employees?.name ?? "—"}
+                    </p>
+                    <p className="truncate text-sm text-muted-foreground" dir="auto">
+                      {n.school_name || "—"}
+                    </p>
+                    <p className="truncate text-sm text-muted-foreground" dir="auto">
+                      {n.problem_type || "—"}
+                    </p>
+                  </div>
+                  <div
+                    className="shrink-0"
                     dir="ltr"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <ReceivedDateCell notice={n} />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
       )}
 
       {/* Add */}

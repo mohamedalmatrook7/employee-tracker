@@ -76,6 +76,37 @@ export function SchoolsManager() {
     setEditing(null);
   }
 
+  function renderActions(s: School) {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">
+            <MoreHorizontal className="h-4 w-4" />
+            <span className="sr-only">{t("common.actions")}</span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem
+            onSelect={() => {
+              setEditing(s);
+              setEditName(s.name);
+            }}
+          >
+            <Pencil className="h-4 w-4" />
+            {t("common.rename")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className="text-destructive focus:text-destructive"
+            onSelect={() => setDeleting(s)}
+          >
+            <Trash2 className="h-4 w-4" />
+            {t("common.delete")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {isAdmin && (
@@ -114,59 +145,49 @@ export function SchoolsManager() {
           description={t("schools.none.desc")}
         />
       ) : (
-        <div className="rounded-lg border bg-background">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("common.name")}</TableHead>
-                {isAdmin && (
-                  <TableHead className="w-16 text-end">
-                    {t("common.actions")}
-                  </TableHead>
-                )}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {schools.map((s) => (
-                <TableRow key={s.id}>
-                  <TableCell className="font-medium" dir="auto">
-                    {s.name}
-                  </TableCell>
+        <>
+          {/* Table on sm+ screens */}
+          <div className="hidden rounded-lg border bg-background sm:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("common.name")}</TableHead>
                   {isAdmin && (
-                    <TableCell className="text-end">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">{t("common.actions")}</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            onSelect={() => {
-                              setEditing(s);
-                              setEditName(s.name);
-                            }}
-                          >
-                            <Pencil className="h-4 w-4" />
-                            {t("common.rename")}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            className="text-destructive focus:text-destructive"
-                            onSelect={() => setDeleting(s)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                            {t("common.delete")}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
+                    <TableHead className="w-16 text-end">
+                      {t("common.actions")}
+                    </TableHead>
                   )}
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+              </TableHeader>
+              <TableBody>
+                {schools.map((s) => (
+                  <TableRow key={s.id}>
+                    <TableCell className="font-medium" dir="auto">
+                      {s.name}
+                    </TableCell>
+                    {isAdmin && (
+                      <TableCell className="text-end">{renderActions(s)}</TableCell>
+                    )}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Stacked cards below sm */}
+          <div className="grid gap-3 sm:hidden">
+            {schools.map((s) => (
+              <div key={s.id} className="min-w-0 rounded-lg border bg-background p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="min-w-0 truncate font-medium" dir="auto">
+                    {s.name}
+                  </p>
+                  {isAdmin && renderActions(s)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
       )}
 
       <Dialog open={!!editing} onOpenChange={(open) => !open && setEditing(null)}>
