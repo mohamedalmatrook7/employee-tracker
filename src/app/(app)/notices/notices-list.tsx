@@ -217,31 +217,39 @@ export function NoticesList() {
                 className="min-w-0 cursor-pointer rounded-lg border bg-background p-4"
                 onClick={() => router.push(`/notices/${n.notice_number}`)}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="truncate font-medium" dir="auto">
-                        {n.notice_number}
-                      </span>
-                      <span className="whitespace-nowrap text-sm text-muted-foreground" dir="ltr">
-                        {formatDate(n.notice_date)}
-                      </span>
-                    </div>
-                    <p className="truncate font-medium" dir="auto">
-                      {n.student_name}
-                    </p>
-                    <p className="truncate text-sm text-muted-foreground" dir="auto">
-                      {n.cpr || "—"}
-                    </p>
-                    <p className="truncate text-sm text-muted-foreground" dir="auto">
-                      {n.employees?.name ?? "—"}
-                    </p>
-                    <p className="truncate text-sm text-muted-foreground" dir="auto">
-                      {n.school_name || "—"}
-                    </p>
-                    <p className="truncate text-sm text-muted-foreground" dir="auto">
-                      {n.problem_type || "—"}
-                    </p>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <DetailRow label={t("notices.colNumber")} value={n.notice_number} />
+                    <DetailRow label={t("notices.colStudent")} value={n.student_name} />
+                    <DetailRow
+                      label={t("notices.colCpr")}
+                      value={n.cpr || "—"}
+                      valueDir="ltr"
+                    />
+                    <DetailRow
+                      label={t("notices.colSchool")}
+                      value={n.school_name || "—"}
+                    />
+                    <DetailRow
+                      label={t("notices.colEmployee")}
+                      value={n.employees?.name ?? "—"}
+                    />
+                    <DetailRow
+                      label={t("notices.colType")}
+                      value={n.problem_type || "—"}
+                    />
+                    <DetailRow
+                      label={t("notices.colDate")}
+                      value={formatDate(n.notice_date)}
+                      valueDir="ltr"
+                    />
+                    {n.received_date && (
+                      <DetailRow
+                        label={t("notices.colReceivedDate")}
+                        value={formatDate(n.received_date)}
+                        valueDir="ltr"
+                      />
+                    )}
                   </div>
                   <div
                     className="shrink-0"
@@ -263,6 +271,30 @@ export function NoticesList() {
         onOpenChange={setAddOpen}
         problemTypes={problemTypes}
       />
+    </div>
+  );
+}
+
+/** One "label: value" line in a phone card — label and value start on the
+ * same inline side, and long values wrap under the value, not the label. */
+function DetailRow({
+  label,
+  value,
+  valueDir = "auto",
+}: {
+  label: string;
+  value: React.ReactNode;
+  valueDir?: "auto" | "ltr" | "rtl";
+}) {
+  return (
+    <div className="flex items-baseline gap-1.5 text-sm">
+      <span className="shrink-0 text-xs text-muted-foreground">{label}:</span>
+      <span
+        className="min-w-0 flex-1 font-medium text-foreground [text-align:match-parent]"
+        dir={valueDir}
+      >
+        {value}
+      </span>
     </div>
   );
 }
