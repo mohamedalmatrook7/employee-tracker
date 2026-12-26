@@ -4,6 +4,8 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
+import Image from "next/image";
+
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/provider";
 import { Button } from "@/components/ui/button";
@@ -15,7 +17,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 
 export default function SetPasswordPage() {
@@ -102,7 +104,15 @@ function SetPasswordForm() {
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="items-center text-center">
+        <Image
+          src="/logo_moe.png"
+          alt=""
+          width={3192}
+          height={493}
+          priority
+          className="h-10 w-auto sm:h-12"
+        />
         <CardTitle className="text-xl">{t("setPassword.title")}</CardTitle>
         <CardDescription>{t("setPassword.desc")}</CardDescription>
       </CardHeader>
@@ -110,24 +120,26 @@ function SetPasswordForm() {
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="password">{t("setPassword.newPassword")}</Label>
-            <Input
+            <PasswordInput
               id="password"
-              type="password"
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
+              showLabel={t("login.showPassword")}
+              hideLabel={t("login.hidePassword")}
             />
           </div>
           <div className="space-y-2">
             <Label htmlFor="confirm">{t("setPassword.confirmPassword")}</Label>
-            <Input
+            <PasswordInput
               id="confirm"
-              type="password"
               autoComplete="new-password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
               required
+              showLabel={t("login.showPassword")}
+              hideLabel={t("login.hidePassword")}
             />
           </div>
         </CardContent>

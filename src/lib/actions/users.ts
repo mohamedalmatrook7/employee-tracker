@@ -13,10 +13,21 @@ export type UserRow = {
   id: string;
   full_name: string | null;
   email: string | null;
+  username: string | null;
+  position: string | null;
   role: "admin" | "user";
   is_active: boolean;
   status: UserStatus;
 };
+
+const USERNAME_RE = /^[a-z0-9._]{3,30}$/;
+
+function internalEmail(username: string) {
+  // Supabase Auth requires some email on every account. A user created
+  // without a real address gets one of these instead — never surfaced in
+  // the UI or reports, since profiles.email stays null for them.
+  return `${username}.${Date.now().toString(36)}@users.internal`;
+}
 
 function siteOrigin() {
   // Prefer the request's own origin (works for any deployment/preview URL)
@@ -33,7 +44,7 @@ export async function listUsers(): Promise<{ users?: UserRow[]; error?: string }
 
   const { data: profiles, error } = await supabase
     .from("profiles")
-    .select("id, full_name, email, role, is_active")
+    .select("id, full_name, email, username, position, role, is_active")
     .order("full_name");
   if (error) return { error: error.message };
 
@@ -65,8 +76,35 @@ export async function listUsers(): Promise<{ users?: UserRow[]; error?: string }
 
 const createUserSchema = z.object({
   fullName: z.string().trim().min(1, "Name is required").max(200),
-  email: z.string().trim().email("Enter a valid email"),
+  username: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(USERNAME_RE, "3-30 characters: letters, numbers, dot and underscore."),
+  position: z.string().trim().max(200).optional().or(z.literal("")),
+  email: z
+    .union([z.string().trim().email("Enter a valid email"), z.literal("")])
+    .optional(),
 });
+
+const editUserSchema = z.object({
+  id: z.string().uuid(),
+  username: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(USERNAME_RE, "3-30 characters: letters, numbers, dot and underscore."),
+  position: z.string().trim().max(200).optional().or(z.literal("")),
+});
+
+/** Reads auth.users.email directly — the only source that's always set, even for no-email accounts. */
+async function getAuthEmail(
+  serviceRole: ReturnType<typeof createServiceRoleClient>,
+  id: string
+): Promise<string | null> {
+  const { data } = await serviceRole.auth.admin.getUserById(id);
+  return data.user?.email ?? null;
+}
 
 /**
  * Creates an auth.users row (confirmed, no password yet) plus the matching
@@ -74,6 +112,10 @@ const createUserSchema = z.object({
  * policy for `authenticated` — only service_role can create one). If the
  * profile insert fails, the just-created auth user is deleted again so a
  * half-finished signup never lingers as an unusable, profile-less account.
+ *
+ * `email` is optional: when omitted, the account gets a generated internal
+ * address (see internalEmail) so Supabase Auth still has one to key off
+ * of, but `profiles.email` stays null so it's never shown anywhere.
  *
  * Returns a one-time set-password link built from the token's hashed_token,
  * never Supabase's own action_link (which would verify the token on first
@@ -94,12 +136,24 @@ export async function createUserAccount(
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
   }
   await requireAdmin();
-  const { fullName, email } = parsed.data;
+  const { fullName, username, position, email } = parsed.data;
   const serviceRole = createServiceRoleClient();
+
+  const { data: existing } = await serviceRole
+    .from("profiles")
+    .select("id")
+    .eq("username", username)
+    .maybeSingle();
+  if (existing) {
+    return { error: "This username is already taken." };
+  }
+
+  const realEmail = email && email.length > 0 ? email : null;
+  const authEmail = realEmail ?? internalEmail(username);
 
   const { data: created, error: createError } =
     await serviceRole.auth.admin.createUser({
-      email,
+      email: authEmail,
       email_confirm: true,
     });
   if (createError || !created.user) {
@@ -109,7 +163,9 @@ export async function createUserAccount(
   const { error: profileError } = await serviceRole.from("profiles").insert({
     id: created.user.id,
     full_name: fullName,
-    email,
+    email: realEmail,
+    username,
+    position: position && position.length > 0 ? position : null,
     role: "user",
     is_active: true,
   });
@@ -121,7 +177,7 @@ export async function createUserAccount(
     return { error: profileError.message };
   }
 
-  const link = await buildSetPasswordLink(serviceRole, "recovery", email);
+  const link = await buildSetPasswordLink(serviceRole, "recovery", authEmail);
   revalidatePath("/users");
   if (!link) {
     return {
@@ -132,12 +188,44 @@ export async function createUserAccount(
   return { link };
 }
 
+/** Updates a user's username and position. Admin only — see CLAUDE.md. */
+export async function updateUserAccount(
+  values: unknown
+): Promise<{ error?: string }> {
+  const parsed = editUserSchema.safeParse(values);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
+  }
+  await requireAdmin();
+  const { id, username, position } = parsed.data;
+  const serviceRole = createServiceRoleClient();
+
+  const { data: existing } = await serviceRole
+    .from("profiles")
+    .select("id")
+    .eq("username", username)
+    .maybeSingle();
+  if (existing && existing.id !== id) {
+    return { error: "This username is already taken." };
+  }
+
+  const { error } = await serviceRole
+    .from("profiles")
+    .update({ username, position: position && position.length > 0 ? position : null })
+    .eq("id", id);
+  if (error) return { error: error.message };
+  revalidatePath("/users");
+  return {};
+}
+
 /** A fresh set-password link for a user who never set a password, or whose link expired. */
 export async function resendInviteLink(
-  email: string
+  id: string
 ): Promise<{ link?: string; error?: string }> {
   await requireAdmin();
   const serviceRole = createServiceRoleClient();
+  const email = await getAuthEmail(serviceRole, id);
+  if (!email) return { error: "Could not generate a new link." };
   const link = await buildSetPasswordLink(serviceRole, "recovery", email);
   if (!link) return { error: "Could not generate a new link." };
   return { link };
@@ -145,10 +233,12 @@ export async function resendInviteLink(
 
 /** A password-reset link for an existing, already-active user. */
 export async function generatePasswordResetLink(
-  email: string
+  id: string
 ): Promise<{ link?: string; error?: string }> {
   await requireAdmin();
   const serviceRole = createServiceRoleClient();
+  const email = await getAuthEmail(serviceRole, id);
+  if (!email) return { error: "Could not generate a reset link." };
   const link = await buildSetPasswordLink(serviceRole, "recovery", email);
   if (!link) return { error: "Could not generate a reset link." };
   return { link };

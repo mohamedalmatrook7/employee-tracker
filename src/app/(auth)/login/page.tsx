@@ -1,12 +1,13 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
-import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/provider";
+import { signInWithIdentifier } from "@/lib/actions/auth";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -17,6 +18,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 
 export default function LoginPage() {
@@ -31,7 +33,7 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { t } = useI18n();
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -44,12 +46,8 @@ function LoginForm() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-    if (error) {
+    const { ok } = await signInWithIdentifier(identifier, password);
+    if (!ok) {
       setLoading(false);
       toast.error(t("login.invalidCredentials"));
       return;
@@ -61,21 +59,29 @@ function LoginForm() {
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="items-center text-center">
+        <Image
+          src="/logo_moe.png"
+          alt=""
+          width={3192}
+          height={493}
+          priority
+          className="h-10 w-auto sm:h-12"
+        />
         <CardTitle className="text-xl">{t("login.title")}</CardTitle>
         <CardDescription>{t("login.desc")}</CardDescription>
       </CardHeader>
       <form onSubmit={onSubmit}>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="email">{t("common.email")}</Label>
+            <Label htmlFor="identifier">{t("login.identifier")}</Label>
             <Input
-              id="email"
-              type="email"
-              autoComplete="email"
+              id="identifier"
+              type="text"
+              autoComplete="username"
               dir="ltr"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
               required
             />
           </div>
@@ -89,13 +95,14 @@ function LoginForm() {
                 {t("login.forgotPassword")}
               </Link>
             </div>
-            <Input
+            <PasswordInput
               id="password"
-              type="password"
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
+              showLabel={t("login.showPassword")}
+              hideLabel={t("login.hidePassword")}
             />
           </div>
         </CardContent>

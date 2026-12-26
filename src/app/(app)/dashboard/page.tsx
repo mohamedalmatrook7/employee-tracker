@@ -147,11 +147,11 @@ export default async function DashboardPage() {
             })}
           </h1>
           <div className="mt-2 space-y-0.5 text-sm text-muted-foreground">
-            <p>{t("profile.group")}</p>
+            {profile.position && <p>{profile.position}</p>}
             {profile.email && (
-              <p className="flex items-center gap-1.5">
+              <p className="flex min-w-0 items-center gap-1.5">
                 <Mail className="h-3.5 w-3.5 shrink-0" />
-                <span dir="ltr">{profile.email}</span>
+                <span className="min-w-0 break-all" dir="ltr">{profile.email}</span>
               </p>
             )}
           </div>
@@ -250,7 +250,9 @@ export default async function DashboardPage() {
                   {t("dashboard.caughtUp")}
                 </p>
               ) : (
-                <Table>
+                <>
+                  {/* Table on sm+ screens */}
+                  <Table className="hidden sm:table">
                   <TableHeader>
                     <TableRow>
                       <TableHead>{t("common.employee")}</TableHead>
@@ -285,6 +287,31 @@ export default async function DashboardPage() {
                     ))}
                   </TableBody>
                 </Table>
+
+                  {/* Stacked cards below sm */}
+                  <div className="grid gap-3 p-4 sm:hidden">
+                    {recentPending.map((a) => (
+                      <Link
+                        key={a.id}
+                        href={`/applications/${a.id}`}
+                        className="min-w-0 space-y-1.5 rounded-lg border p-3 hover:bg-secondary/40"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate font-medium">
+                            {a.employees?.name ?? "—"}
+                          </span>
+                          <StatusBadge status={a.status} />
+                        </div>
+                        <p className="truncate text-sm text-muted-foreground" dir="auto">
+                          {truncate(a.content, 40)}
+                        </p>
+                        <p className="text-xs text-muted-foreground" dir="ltr">
+                          {formatDate(a.application_date)}
+                        </p>
+                      </Link>
+                    ))}
+                  </div>
+                </>
               )}
             </CardContent>
           </Card>

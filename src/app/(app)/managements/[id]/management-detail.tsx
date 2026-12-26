@@ -181,59 +181,87 @@ export function ManagementDetail({ management, applications }: Props) {
             description={t("mgmtDetail.noMatch.desc")}
           />
         ) : (
-          <div className="rounded-lg border bg-background">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-36">
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-1 hover:text-foreground"
-                      onClick={() => setSortAsc((s) => !s)}
-                    >
-                      {t("common.date")}
-                      <ArrowUpDown className="h-3.5 w-3.5" />
-                    </button>
-                  </TableHead>
-                  <TableHead>{t("common.employee")}</TableHead>
-                  <TableHead>{t("common.content")}</TableHead>
-                  <TableHead className="w-28">{t("common.status")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {visible.map((a) => (
-                  <TableRow
-                    key={a.id}
-                    className="cursor-pointer"
-                    onClick={() =>
-                      router.push(`/applications/${a.id}?from=management`)
-                    }
-                  >
-                    <TableCell className="whitespace-nowrap" dir="ltr">
-                      {formatDate(a.application_date)}
-                    </TableCell>
-                    <TableCell className="font-medium">
-                      {a.employees ? (
-                        <Link
-                          href={`/employees/${a.employees.id}`}
-                          className="hover:underline"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {a.employees.name}
-                        </Link>
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
-                    <TableCell dir="auto">{truncate(a.content, 70)}</TableCell>
-                    <TableCell>
-                      <StatusBadge status={a.status} />
-                    </TableCell>
+          <>
+            {/* Table on sm+ screens */}
+            <div className="hidden rounded-lg border bg-background sm:block">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-36">
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1 hover:text-foreground"
+                        onClick={() => setSortAsc((s) => !s)}
+                      >
+                        {t("common.date")}
+                        <ArrowUpDown className="h-3.5 w-3.5" />
+                      </button>
+                    </TableHead>
+                    <TableHead>{t("common.employee")}</TableHead>
+                    <TableHead>{t("common.content")}</TableHead>
+                    <TableHead className="w-28">{t("common.status")}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                </TableHeader>
+                <TableBody>
+                  {visible.map((a) => (
+                    <TableRow
+                      key={a.id}
+                      className="cursor-pointer"
+                      onClick={() =>
+                        router.push(`/applications/${a.id}?from=management`)
+                      }
+                    >
+                      <TableCell className="whitespace-nowrap" dir="ltr">
+                        {formatDate(a.application_date)}
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        {a.employees ? (
+                          <Link
+                            href={`/employees/${a.employees.id}`}
+                            className="hover:underline"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {a.employees.name}
+                          </Link>
+                        ) : (
+                          "—"
+                        )}
+                      </TableCell>
+                      <TableCell dir="auto">{truncate(a.content, 70)}</TableCell>
+                      <TableCell>
+                        <StatusBadge status={a.status} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+
+            {/* Stacked cards below sm */}
+            <div className="grid gap-3 sm:hidden">
+              {visible.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => router.push(`/applications/${a.id}?from=management`)}
+                  className="min-w-0 space-y-1.5 rounded-lg border bg-background p-3 text-start"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-muted-foreground" dir="ltr">
+                      {formatDate(a.application_date)}
+                    </span>
+                    <StatusBadge status={a.status} />
+                  </div>
+                  <p className="truncate text-sm font-medium" dir="auto">
+                    {a.employees?.name ?? "—"}
+                  </p>
+                  <p className="text-sm text-muted-foreground" dir="auto">
+                    {truncate(a.content, 70)}
+                  </p>
+                </button>
+              ))}
+            </div>
+          </>
         )}
       </div>
     </div>

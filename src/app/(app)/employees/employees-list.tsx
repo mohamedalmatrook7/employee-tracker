@@ -102,61 +102,126 @@ export function EmployeesList() {
           }
         />
       ) : (
-        <div className="rounded-lg border bg-background">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("common.name")}</TableHead>
-                <TableHead>{t("common.position")}</TableHead>
-                <TableHead className="w-28 text-center">
-                  {t("employees.colApplications")}
-                </TableHead>
-                <TableHead className="w-24 text-center">
-                  {t("common.pending")}
-                </TableHead>
-                {isAdmin && (
-                  <TableHead className="w-16 text-end">
-                    {t("common.actions")}
+        <>
+          {/* Table on sm+ screens */}
+          <div className="hidden rounded-lg border bg-background sm:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("common.name")}</TableHead>
+                  <TableHead>{t("common.position")}</TableHead>
+                  <TableHead className="w-28 text-center">
+                    {t("employees.colApplications")}
                   </TableHead>
-                )}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {employees.map((emp) => (
-                <TableRow
-                  key={emp.id}
-                  className="cursor-pointer"
-                  onClick={() => router.push(`/employees/${emp.id}`)}
-                >
-                  <TableCell className="font-medium">
+                  <TableHead className="w-24 text-center">
+                    {t("common.pending")}
+                  </TableHead>
+                  {isAdmin && (
+                    <TableHead className="w-16 text-end">
+                      {t("common.actions")}
+                    </TableHead>
+                  )}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {employees.map((emp) => (
+                  <TableRow
+                    key={emp.id}
+                    className="cursor-pointer"
+                    onClick={() => router.push(`/employees/${emp.id}`)}
+                  >
+                    <TableCell className="font-medium">
+                      <Link
+                        href={`/employees/${emp.id}`}
+                        className="flex items-center justify-center gap-1 hover:underline"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {emp.name}
+                        <ArrowRight className="h-3 w-3 text-muted-foreground rtl:-scale-x-100" />
+                      </Link>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {emp.position || "—"}
+                    </TableCell>
+                    <TableCell className="text-center">{emp.total}</TableCell>
+                    <TableCell className="text-center">
+                      {emp.pending > 0 ? (
+                        <Badge variant="pending">{emp.pending}</Badge>
+                      ) : (
+                        <span className="text-muted-foreground">0</span>
+                      )}
+                    </TableCell>
+                    {isAdmin && (
+                      <TableCell
+                        className="text-end"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                              <MoreHorizontal className="h-4 w-4" />
+                              <span className="sr-only">{t("common.actions")}</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onSelect={() => setEditing(emp)}>
+                              <Pencil className="h-4 w-4" />
+                              {t("common.edit")}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              className="text-destructive focus:text-destructive"
+                              onSelect={() => setDeleting(emp)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              {t("common.delete")}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    )}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Stacked cards below sm */}
+          <div className="grid gap-3 sm:hidden">
+            {employees.map((emp) => (
+              <div
+                key={emp.id}
+                className="min-w-0 cursor-pointer rounded-lg border bg-background p-4"
+                onClick={() => router.push(`/employees/${emp.id}`)}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <Link
                       href={`/employees/${emp.id}`}
-                      className="flex items-center justify-center gap-1 hover:underline"
+                      className="flex w-full min-w-0 items-center gap-1 font-medium hover:underline"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {emp.name}
-                      <ArrowRight className="h-3 w-3 text-muted-foreground rtl:-scale-x-100" />
+                      <span className="truncate">{emp.name}</span>
+                      <ArrowRight className="h-3 w-3 shrink-0 text-muted-foreground rtl:-scale-x-100" />
                     </Link>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {emp.position || "—"}
-                  </TableCell>
-                  <TableCell className="text-center">{emp.total}</TableCell>
-                  <TableCell className="text-center">
-                    {emp.pending > 0 ? (
-                      <Badge variant="pending">{emp.pending}</Badge>
-                    ) : (
-                      <span className="text-muted-foreground">0</span>
-                    )}
-                  </TableCell>
+                    <p className="truncate text-sm text-muted-foreground">
+                      {emp.position || "—"}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                      <span>
+                        {t("employees.colApplications")}: {emp.total}
+                      </span>
+                      {emp.pending > 0 ? (
+                        <Badge variant="pending">{emp.pending}</Badge>
+                      ) : (
+                        <span>{t("common.pending")}: 0</span>
+                      )}
+                    </div>
+                  </div>
                   {isAdmin && (
-                    <TableCell
-                      className="text-end"
-                      onClick={(e) => e.stopPropagation()}
-                    >
+                    <div onClick={(e) => e.stopPropagation()}>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">
                             <MoreHorizontal className="h-4 w-4" />
                             <span className="sr-only">{t("common.actions")}</span>
                           </Button>
@@ -175,13 +240,13 @@ export function EmployeesList() {
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
-                    </TableCell>
+                    </div>
                   )}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
       )}
 
       <EmployeeDialog open={addOpen} onOpenChange={setAddOpen} />

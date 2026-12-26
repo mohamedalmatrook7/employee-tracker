@@ -9,6 +9,7 @@ import {
   UserX,
   UserCheck,
   KeyRound,
+  Pencil,
   MoreHorizontal,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -19,6 +20,7 @@ import {
   enableUser,
   generatePasswordResetLink,
   resendInviteLink,
+  updateUserAccount,
   type UserRow,
 } from "@/lib/actions/users";
 import { useI18n } from "@/lib/i18n/provider";
@@ -68,17 +70,25 @@ export function UsersManager({
   const { t } = useI18n();
   const [addOpen, setAddOpen] = useState(false);
   const [fullName, setFullName] = useState("");
+  const [username, setUsername] = useState("");
+  const [position, setPosition] = useState("");
   const [email, setEmail] = useState("");
   const [creating, setCreating] = useState(false);
-  const [linkDialog, setLinkDialog] = useState<{ title: string; link: string } | null>(
-    null
-  );
+  const [editing, setEditing] = useState<UserRow | null>(null);
+  const [editUsername, setEditUsername] = useState("");
+  const [editPosition, setEditPosition] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [linkDialog, setLinkDialog] = useState<{
+    title: string;
+    link: string;
+    username?: string | null;
+  } | null>(null);
   const [disabling, setDisabling] = useState<UserRow | null>(null);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setCreating(true);
-    const res = await createUserAccount({ fullName, email });
+    const res = await createUserAccount({ fullName, username, position, email });
     setCreating(false);
     if (res.error) {
       toast.error(res.error);
@@ -86,31 +96,56 @@ export function UsersManager({
     }
     setAddOpen(false);
     setFullName("");
+    setUsername("");
+    setPosition("");
     setEmail("");
     router.refresh();
     if (res.link) {
-      setLinkDialog({ title: t("users.inviteLinkTitle"), link: res.link });
+      setLinkDialog({ title: t("users.inviteLinkTitle"), link: res.link, username });
     }
+  }
+
+  function openEdit(u: UserRow) {
+    setEditing(u);
+    setEditUsername(u.username ?? "");
+    setEditPosition(u.position ?? "");
+  }
+
+  async function handleEditSave(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editing) return;
+    setSaving(true);
+    const res = await updateUserAccount({
+      id: editing.id,
+      username: editUsername,
+      position: editPosition,
+    });
+    setSaving(false);
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success(t("users.updated"));
+    setEditing(null);
+    router.refresh();
   }
 
   async function handleResend(u: UserRow) {
-    if (!u.email) return;
-    const res = await resendInviteLink(u.email);
+    const res = await resendInviteLink(u.id);
     if (res.error || !res.link) {
       toast.error(res.error ?? "Could not generate a link.");
       return;
     }
-    setLinkDialog({ title: t("users.inviteLinkTitle"), link: res.link });
+    setLinkDialog({ title: t("users.inviteLinkTitle"), link: res.link, username: u.username });
   }
 
   async function handleResetPassword(u: UserRow) {
-    if (!u.email) return;
-    const res = await generatePasswordResetLink(u.email);
+    const res = await generatePasswordResetLink(u.id);
     if (res.error || !res.link) {
       toast.error(res.error ?? "Could not generate a link.");
       return;
     }
-    setLinkDialog({ title: t("users.resetLinkTitle"), link: res.link });
+    setLinkDialog({ title: t("users.resetLinkTitle"), link: res.link, username: u.username });
   }
 
   async function handleEnable(u: UserRow) {
@@ -128,11 +163,59 @@ export function UsersManager({
     toast.success(t("users.linkCopied"));
   }
 
-  function shareWhatsApp(link: string) {
+  function shareWhatsApp(link: string, username?: string | null) {
+    const text = username ? `${username}\n${link}` : link;
     window.open(
-      `https://wa.me/?text=${encodeURIComponent(link)}`,
+      `https://wa.me/?text=${encodeURIComponent(text)}`,
       "_blank",
       "noopener,noreferrer"
+    );
+  }
+
+  function renderActions(u: UserRow) {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">
+            <MoreHorizontal className="h-4 w-4" />
+            <span className="sr-only">{t("common.actions")}</span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => openEdit(u)}>
+            <Pencil className="h-4 w-4" />
+            {t("common.edit")}
+          </DropdownMenuItem>
+          {u.status === "invited" && (
+            <DropdownMenuItem onSelect={() => handleResend(u)}>
+              <KeyRound className="h-4 w-4" />
+              {t("users.resendInvite")}
+            </DropdownMenuItem>
+          )}
+          {u.status === "active" && (
+            <DropdownMenuItem onSelect={() => handleResetPassword(u)}>
+              <KeyRound className="h-4 w-4" />
+              {t("users.sendResetLink")}
+            </DropdownMenuItem>
+          )}
+          {u.is_active ? (
+            u.id !== currentUserId && (
+              <DropdownMenuItem
+                className="text-destructive focus:text-destructive"
+                onSelect={() => setDisabling(u)}
+              >
+                <UserX className="h-4 w-4" />
+                {t("users.disable")}
+              </DropdownMenuItem>
+            )
+          ) : (
+            <DropdownMenuItem onSelect={() => handleEnable(u)}>
+              <UserCheck className="h-4 w-4" />
+              {t("users.enable")}
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
     );
   }
 
@@ -148,78 +231,72 @@ export function UsersManager({
       {users.length === 0 ? (
         <EmptyState title={t("users.none.title")} description={t("users.none.desc")} />
       ) : (
-        <div className="rounded-lg border bg-background">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("common.name")}</TableHead>
-                <TableHead>{t("common.email")}</TableHead>
-                <TableHead className="w-28">{t("common.status")}</TableHead>
-                <TableHead className="w-16 text-end">{t("common.actions")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {users.map((u) => (
-                <TableRow key={u.id}>
-                  <TableCell className="font-medium" dir="auto">
-                    {u.full_name || "—"}
-                    {u.role === "admin" && (
-                      <Badge variant="outline" className="ms-2">
-                        {t("users.admin")}
+        <>
+          {/* Table on sm+ screens */}
+          <div className="hidden rounded-lg border bg-background sm:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("common.name")}</TableHead>
+                  <TableHead>{t("users.username")}</TableHead>
+                  <TableHead>{t("common.email")}</TableHead>
+                  <TableHead className="w-28">{t("common.status")}</TableHead>
+                  <TableHead className="w-16 text-end">{t("common.actions")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {users.map((u) => (
+                  <TableRow key={u.id}>
+                    <TableCell className="font-medium" dir="auto">
+                      {u.full_name || "—"}
+                      {u.role === "admin" && (
+                        <Badge variant="outline" className="ms-2">
+                          {t("users.admin")}
+                        </Badge>
+                      )}
+                    </TableCell>
+                    <TableCell dir="ltr">{u.username || "—"}</TableCell>
+                    <TableCell dir="ltr">{u.email || t("users.noEmail")}</TableCell>
+                    <TableCell>
+                      <Badge variant={statusVariant(u.status)}>
+                        {t(`users.status.${u.status}`)}
                       </Badge>
-                    )}
-                  </TableCell>
-                  <TableCell dir="ltr">{u.email || "—"}</TableCell>
-                  <TableCell>
+                    </TableCell>
+                    <TableCell className="text-end">{renderActions(u)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Stacked cards below sm */}
+          <div className="grid gap-3 sm:hidden">
+            {users.map((u) => (
+              <div key={u.id} className="min-w-0 rounded-lg border bg-background p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2 font-medium" dir="auto">
+                      <span className="truncate">{u.full_name || "—"}</span>
+                      {u.role === "admin" && (
+                        <Badge variant="outline">{t("users.admin")}</Badge>
+                      )}
+                    </div>
+                    <p className="truncate text-sm text-muted-foreground" dir="ltr">
+                      {u.username || "—"}
+                    </p>
+                    <p className="truncate text-sm text-muted-foreground" dir="ltr">
+                      {u.email || t("users.noEmail")}
+                    </p>
                     <Badge variant={statusVariant(u.status)}>
                       {t(`users.status.${u.status}`)}
                     </Badge>
-                  </TableCell>
-                  <TableCell className="text-end">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">{t("common.actions")}</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        {u.status === "invited" && (
-                          <DropdownMenuItem onSelect={() => handleResend(u)}>
-                            <KeyRound className="h-4 w-4" />
-                            {t("users.resendInvite")}
-                          </DropdownMenuItem>
-                        )}
-                        {u.status === "active" && (
-                          <DropdownMenuItem onSelect={() => handleResetPassword(u)}>
-                            <KeyRound className="h-4 w-4" />
-                            {t("users.sendResetLink")}
-                          </DropdownMenuItem>
-                        )}
-                        {u.is_active ? (
-                          u.id !== currentUserId && (
-                            <DropdownMenuItem
-                              className="text-destructive focus:text-destructive"
-                              onSelect={() => setDisabling(u)}
-                            >
-                              <UserX className="h-4 w-4" />
-                              {t("users.disable")}
-                            </DropdownMenuItem>
-                          )
-                        ) : (
-                          <DropdownMenuItem onSelect={() => handleEnable(u)}>
-                            <UserCheck className="h-4 w-4" />
-                            {t("users.enable")}
-                          </DropdownMenuItem>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+                  </div>
+                  {renderActions(u)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
       )}
 
       {/* Create user */}
@@ -241,14 +318,37 @@ export function UsersManager({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="user-email">{t("common.email")}</Label>
+              <Label htmlFor="user-username">{t("users.username")}</Label>
+              <Input
+                id="user-username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value.toLowerCase())}
+                dir="ltr"
+                required
+              />
+              <p className="text-xs text-muted-foreground">{t("users.usernameHint")}</p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="user-position">
+                {t("common.position")} <span className="text-muted-foreground">{t("common.optional")}</span>
+              </Label>
+              <Input
+                id="user-position"
+                value={position}
+                onChange={(e) => setPosition(e.target.value)}
+                dir="auto"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="user-email">
+                {t("common.email")} <span className="text-muted-foreground">{t("common.optional")}</span>
+              </Label>
               <Input
                 id="user-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 dir="ltr"
-                required
               />
             </div>
             <DialogFooter>
@@ -257,6 +357,48 @@ export function UsersManager({
               </Button>
               <Button type="submit" disabled={creating}>
                 {creating ? t("common.working") : t("users.add")}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit user */}
+      <Dialog open={!!editing} onOpenChange={(open) => !open && setEditing(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("users.editTitle")}</DialogTitle>
+            <DialogDescription>{t("users.editDesc")}</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleEditSave} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-username">{t("users.username")}</Label>
+              <Input
+                id="edit-username"
+                value={editUsername}
+                onChange={(e) => setEditUsername(e.target.value.toLowerCase())}
+                dir="ltr"
+                required
+              />
+              <p className="text-xs text-muted-foreground">{t("users.usernameHint")}</p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-position">
+                {t("common.position")} <span className="text-muted-foreground">{t("common.optional")}</span>
+              </Label>
+              <Input
+                id="edit-position"
+                value={editPosition}
+                onChange={(e) => setEditPosition(e.target.value)}
+                dir="auto"
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setEditing(null)}>
+                {t("common.cancel")}
+              </Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? t("common.saving") : t("common.saveChanges")}
               </Button>
             </DialogFooter>
           </form>
@@ -282,7 +424,7 @@ export function UsersManager({
             </Button>
             <Button
               type="button"
-              onClick={() => linkDialog && shareWhatsApp(linkDialog.link)}
+              onClick={() => linkDialog && shareWhatsApp(linkDialog.link, linkDialog.username)}
             >
               <MessageCircle className="h-4 w-4" />
               {t("users.shareWhatsApp")}

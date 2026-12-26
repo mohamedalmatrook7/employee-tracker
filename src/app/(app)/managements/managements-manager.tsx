@@ -96,6 +96,37 @@ export function ManagementsManager() {
     setEditing(null);
   }
 
+  function renderActions(m: Row) {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0">
+            <MoreHorizontal className="h-4 w-4" />
+            <span className="sr-only">{t("common.actions")}</span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem
+            onSelect={() => {
+              setEditing(m);
+              setEditName(m.name);
+            }}
+          >
+            <Pencil className="h-4 w-4" />
+            {t("common.rename")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className="text-destructive focus:text-destructive"
+            onSelect={() => setDeleting(m)}
+          >
+            <Trash2 className="h-4 w-4" />
+            {t("common.delete")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {isAdmin && (
@@ -136,79 +167,89 @@ export function ManagementsManager() {
           description={t("managements.none.desc")}
         />
       ) : (
-        <div className="rounded-lg border bg-background">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("common.name")}</TableHead>
-                <TableHead className="w-32">
-                  {t("managements.colApplications")}
-                </TableHead>
-                {isAdmin && (
-                  <TableHead className="w-16 text-end">
-                    {t("common.actions")}
+        <>
+          {/* Table on sm+ screens */}
+          <div className="hidden rounded-lg border bg-background sm:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("common.name")}</TableHead>
+                  <TableHead className="w-32">
+                    {t("managements.colApplications")}
                   </TableHead>
-                )}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {managements.map((m) => (
-                <TableRow
-                  key={m.id}
-                  className="cursor-pointer"
-                  onClick={() => router.push(`/managements/${m.id}`)}
-                >
-                  <TableCell className="font-medium">
-                    <Link
-                      href={`/managements/${m.id}`}
-                      className="flex items-center justify-center gap-1 hover:underline"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      {m.name}
-                      <ArrowRight className="h-3 w-3 text-muted-foreground rtl:-scale-x-100" />
-                    </Link>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {m.usageCount}
-                  </TableCell>
                   {isAdmin && (
-                    <TableCell
-                      className="text-end"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">{t("common.actions")}</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            onSelect={() => {
-                              setEditing(m);
-                              setEditName(m.name);
-                            }}
-                          >
-                            <Pencil className="h-4 w-4" />
-                            {t("common.rename")}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            className="text-destructive focus:text-destructive"
-                            onSelect={() => setDeleting(m)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                            {t("common.delete")}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
+                    <TableHead className="w-16 text-end">
+                      {t("common.actions")}
+                    </TableHead>
                   )}
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+              </TableHeader>
+              <TableBody>
+                {managements.map((m) => (
+                  <TableRow
+                    key={m.id}
+                    className="cursor-pointer"
+                    onClick={() => router.push(`/managements/${m.id}`)}
+                  >
+                    <TableCell className="font-medium">
+                      <Link
+                        href={`/managements/${m.id}`}
+                        className="flex items-center justify-center gap-1 hover:underline"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {m.name}
+                        <ArrowRight className="h-3 w-3 text-muted-foreground rtl:-scale-x-100" />
+                      </Link>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {m.usageCount}
+                    </TableCell>
+                    {isAdmin && (
+                      <TableCell
+                        className="text-end"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {renderActions(m)}
+                      </TableCell>
+                    )}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Stacked cards below sm */}
+          <div className="grid gap-3 sm:hidden">
+            {managements.map((m) => (
+              <div
+                key={m.id}
+                className="min-w-0 cursor-pointer rounded-lg border bg-background p-4"
+                onClick={() => router.push(`/managements/${m.id}`)}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <Link
+                      href={`/managements/${m.id}`}
+                      className="flex w-full min-w-0 items-center gap-1 font-medium hover:underline"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <span className="truncate">{m.name}</span>
+                      <ArrowRight className="h-3 w-3 shrink-0 text-muted-foreground rtl:-scale-x-100" />
+                    </Link>
+                    <p className="text-sm text-muted-foreground">
+                      {t("managements.colApplications")}: {m.usageCount}
+                    </p>
+                  </div>
+                  {isAdmin && (
+                    <div onClick={(e) => e.stopPropagation()}>
+                      {renderActions(m)}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
       )}
 
       {/* Rename dialog */}

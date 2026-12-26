@@ -118,8 +118,8 @@ export function EmployeeDetail({ employee, applications }: Props) {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
               {employee.position && <span>{employee.position}</span>}
               {employee.email && (
-                <span className="inline-flex items-center gap-1">
-                  <Mail className="h-3.5 w-3.5" />
+                <span className="inline-flex min-w-0 max-w-full items-center gap-1 break-all" dir="ltr">
+                  <Mail className="h-3.5 w-3.5 shrink-0" />
                   {employee.email}
                 </span>
               )}
@@ -245,47 +245,75 @@ export function EmployeeDetail({ employee, applications }: Props) {
             description={t("empDetail.noMatch.desc")}
           />
         ) : (
-          <div className="rounded-lg border bg-background">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-36">
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-1 hover:text-foreground"
-                      onClick={() => setSortAsc((s) => !s)}
-                    >
-                      {t("common.date")}
-                      <ArrowUpDown className="h-3.5 w-3.5" />
-                    </button>
-                  </TableHead>
-                  <TableHead>{t("common.management")}</TableHead>
-                  <TableHead>{t("common.content")}</TableHead>
-                  <TableHead className="w-28">{t("common.status")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {visible.map((a) => (
-                  <TableRow
-                    key={a.id}
-                    className="cursor-pointer"
-                    onClick={() => router.push(`/applications/${a.id}`)}
-                  >
-                    <TableCell className="whitespace-nowrap" dir="ltr">
-                      {formatDate(a.application_date)}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground" dir="auto">
-                      {a.management_name || "—"}
-                    </TableCell>
-                    <TableCell dir="auto">{truncate(a.content, 70)}</TableCell>
-                    <TableCell>
-                      <StatusBadge status={a.status} />
-                    </TableCell>
+          <>
+            {/* Table on sm+ screens */}
+            <div className="hidden rounded-lg border bg-background sm:block">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-36">
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1 hover:text-foreground"
+                        onClick={() => setSortAsc((s) => !s)}
+                      >
+                        {t("common.date")}
+                        <ArrowUpDown className="h-3.5 w-3.5" />
+                      </button>
+                    </TableHead>
+                    <TableHead>{t("common.management")}</TableHead>
+                    <TableHead>{t("common.content")}</TableHead>
+                    <TableHead className="w-28">{t("common.status")}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                </TableHeader>
+                <TableBody>
+                  {visible.map((a) => (
+                    <TableRow
+                      key={a.id}
+                      className="cursor-pointer"
+                      onClick={() => router.push(`/applications/${a.id}`)}
+                    >
+                      <TableCell className="whitespace-nowrap" dir="ltr">
+                        {formatDate(a.application_date)}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground" dir="auto">
+                        {a.management_name || "—"}
+                      </TableCell>
+                      <TableCell dir="auto">{truncate(a.content, 70)}</TableCell>
+                      <TableCell>
+                        <StatusBadge status={a.status} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+
+            {/* Stacked cards below sm */}
+            <div className="grid gap-3 sm:hidden">
+              {visible.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => router.push(`/applications/${a.id}`)}
+                  className="min-w-0 space-y-1.5 rounded-lg border bg-background p-3 text-start"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-muted-foreground" dir="ltr">
+                      {formatDate(a.application_date)}
+                    </span>
+                    <StatusBadge status={a.status} />
+                  </div>
+                  <p className="truncate text-sm text-muted-foreground" dir="auto">
+                    {a.management_name || "—"}
+                  </p>
+                  <p className="text-sm" dir="auto">
+                    {truncate(a.content, 70)}
+                  </p>
+                </button>
+              ))}
+            </div>
+          </>
         )}
       </div>
 

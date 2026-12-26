@@ -22,6 +22,8 @@ export interface Database {
           id: string;
           full_name: string | null;
           email: string | null;
+          username: string | null;
+          position: string | null;
           role: ProfileRole;
           is_active: boolean;
           created_at: string;
@@ -30,6 +32,8 @@ export interface Database {
           id: string;
           full_name?: string | null;
           email?: string | null;
+          username?: string | null;
+          position?: string | null;
           role?: ProfileRole;
           is_active?: boolean;
           created_at?: string;
@@ -38,6 +42,8 @@ export interface Database {
           id?: string;
           full_name?: string | null;
           email?: string | null;
+          username?: string | null;
+          position?: string | null;
           role?: ProfileRole;
           is_active?: boolean;
           created_at?: string;
