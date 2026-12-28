@@ -14,9 +14,11 @@ export type Messages = Record<string, string>;
 const en: Messages = {
   // Generic / shared
   "common.cancel": "Cancel",
+  "common.close": "Close",
   "common.save": "Save",
   "common.saving": "Saving…",
   "common.saveChanges": "Save changes",
+  "common.remove": "Remove",
   "common.delete": "Delete",
   "common.edit": "Edit",
   "common.rename": "Rename",
@@ -158,6 +160,8 @@ const en: Messages = {
   "appDetail.deleteDesc":
     "This permanently deletes the application and its feedback. This cannot be undone.",
   "appDetail.deleted": "Application deleted.",
+  "appDetail.deleteDescWithFiles":
+    "This permanently deletes the application, its feedback, and {count} attached file(s). This cannot be undone.",
   "appDetail.clearTitle": "Clear feedback?",
   "appDetail.clearDesc":
     "This removes the feedback and returns the application to Pending.",
@@ -538,14 +542,60 @@ const en: Messages = {
   "nav.menu": "Menu",
   "nav.closeMenu": "Close menu",
   "nav.openMenu": "Open menu",
+
+  // Attachments (application PDF files)
+  "attachments.title": "Attachments",
+  "attachments.dragDrop": "Drag PDF files here, or",
+  "attachments.chooseFiles": "Choose files",
+  "attachments.view": "View",
+  "attachments.cancel": "Cancel upload",
+  "attachments.retry": "Retry",
+  "attachments.readyToUpload": "Ready to upload",
+  "attachments.uploaded": "File uploaded.",
+  "attachments.deleted": "File deleted.",
+  "attachments.deleteTitle": "Delete this file?",
+  "attachments.deleteDesc": "This permanently removes the file from Drive. This cannot be undone.",
+  "attachments.errorNotPdf": "Only PDF files are allowed.",
+  "attachments.errorTooLarge": "This file is larger than 500 MB.",
+  "attachments.errorNotConnected": "Google Drive isn't connected.",
+  "attachments.errorDriveFull": "Google Drive is full.",
+  "attachments.errorDriveUnreachable": "Couldn't reach Google Drive. Nothing was deleted.",
+  "attachments.errorUnknown": "Something went wrong with this file.",
+
+  // Google Drive admin section (Users page)
+  "googleDrive.title": "Google Drive",
+  "googleDrive.notConfigured": "Google Drive isn't set up on this server yet.",
+  "googleDrive.notConnected": "Not connected. Connect the shared Google Drive account to enable application attachments.",
+  "googleDrive.connect": "Connect Google Drive",
+  "googleDrive.reconnect": "Reconnect",
+  "googleDrive.disconnect": "Disconnect",
+  "googleDrive.disconnected": "Google Drive disconnected.",
+  "googleDrive.disconnectTitle": "Disconnect Google Drive?",
+  "googleDrive.disconnectDesc": "Attachments won't be viewable, downloadable or uploadable until it's reconnected.",
+  "googleDrive.connected": "Google Drive connected.",
+  "googleDrive.connectedAs": "Connected as",
+  "googleDrive.freeSpace": "Free space",
+  "googleDrive.connectionError": "The connection stopped working. Reconnect to restore attachments.",
+  "googleDrive.error.denied": "Google sign-in was cancelled.",
+  "googleDrive.error.wrongAccount": "That isn't the approved Google account.",
+  "googleDrive.error.notConfigured": "Google Drive isn't set up on this server.",
+  "googleDrive.error.noRefreshToken": "Google didn't grant lasting access — try again and accept the consent screen fully.",
+  "googleDrive.error.state": "The connection request expired. Try again.",
+  "googleDrive.error.unknown": "Couldn't connect to Google Drive.",
+
+  // Privacy page
+  "privacy.title": "Privacy",
+  "privacy.linkFromLogin": "Privacy",
 };
 
 const ar: Messages = {
   // Generic / shared
   "common.cancel": "إلغاء",
+  "common.close": "إغلاق",
   "common.save": "حفظ",
   "common.saving": "جارٍ الحفظ…",
   "common.saveChanges": "حفظ التغييرات",
+  "common.remove": "إزالة",
   "common.delete": "حذف",
   "common.edit": "تعديل",
   "common.rename": "إعادة تسمية",
@@ -684,6 +734,8 @@ const ar: Messages = {
   "appDetail.deleteDesc":
     "سيؤدي هذا إلى حذف الطلب وملاحظاته نهائيًا. لا يمكن التراجع عن ذلك.",
   "appDetail.deleted": "تم حذف الطلب.",
+  "appDetail.deleteDescWithFiles":
+    "سيؤدي هذا إلى حذف الطلب وملاحظاته و{count} ملف (ملفات) مرفقة نهائيًا. لا يمكن التراجع عن ذلك.",
   "appDetail.clearTitle": "مسح الملاحظات؟",
   "appDetail.clearDesc":
     "سيؤدي هذا إلى إزالة الملاحظات وإعادة الطلب إلى حالة قيد الانتظار.",
@@ -1060,6 +1112,50 @@ const ar: Messages = {
   "nav.menu": "القائمة",
   "nav.closeMenu": "إغلاق القائمة",
   "nav.openMenu": "فتح القائمة",
+
+  // Attachments (application PDF files)
+  "attachments.title": "المرفقات",
+  "attachments.dragDrop": "اسحب ملفات PDF هنا، أو",
+  "attachments.chooseFiles": "اختيار ملفات",
+  "attachments.view": "عرض",
+  "attachments.cancel": "إلغاء الرفع",
+  "attachments.retry": "إعادة المحاولة",
+  "attachments.readyToUpload": "جاهز للرفع",
+  "attachments.uploaded": "تم رفع الملف.",
+  "attachments.deleted": "تم حذف الملف.",
+  "attachments.deleteTitle": "حذف هذا الملف؟",
+  "attachments.deleteDesc": "سيؤدي هذا إلى إزالة الملف نهائيًا من Drive. لا يمكن التراجع عن ذلك.",
+  "attachments.errorNotPdf": "يُسمح فقط بملفات PDF.",
+  "attachments.errorTooLarge": "حجم هذا الملف أكبر من 500 ميغابايت.",
+  "attachments.errorNotConnected": "خدمة Google Drive غير متصلة.",
+  "attachments.errorDriveFull": "مساحة Google Drive ممتلئة.",
+  "attachments.errorDriveUnreachable": "تعذّر الوصول إلى Google Drive. لم يُحذف شيء.",
+  "attachments.errorUnknown": "حدث خطأ ما مع هذا الملف.",
+
+  // Google Drive admin section (Users page)
+  "googleDrive.title": "Google Drive",
+  "googleDrive.notConfigured": "لم يتم إعداد Google Drive على هذا الخادم بعد.",
+  "googleDrive.notConnected": "غير متصل. اربط حساب Google Drive المشترك لتفعيل مرفقات الطلبات.",
+  "googleDrive.connect": "ربط Google Drive",
+  "googleDrive.reconnect": "إعادة الربط",
+  "googleDrive.disconnect": "فصل الربط",
+  "googleDrive.disconnected": "تم فصل Google Drive.",
+  "googleDrive.disconnectTitle": "فصل Google Drive؟",
+  "googleDrive.disconnectDesc": "لن يمكن عرض المرفقات أو تنزيلها أو رفعها حتى تتم إعادة الربط.",
+  "googleDrive.connected": "تم ربط Google Drive.",
+  "googleDrive.connectedAs": "متصل باسم",
+  "googleDrive.freeSpace": "المساحة المتاحة",
+  "googleDrive.connectionError": "توقف الاتصال عن العمل. أعد الربط لاستعادة المرفقات.",
+  "googleDrive.error.denied": "تم إلغاء تسجيل الدخول إلى Google.",
+  "googleDrive.error.wrongAccount": "هذا ليس حساب Google المعتمد.",
+  "googleDrive.error.notConfigured": "لم يتم إعداد Google Drive على هذا الخادم.",
+  "googleDrive.error.noRefreshToken": "لم يمنح Google وصولًا دائمًا — حاول مرة أخرى واقبل شاشة الموافقة بالكامل.",
+  "googleDrive.error.state": "انتهت صلاحية طلب الربط. حاول مرة أخرى.",
+  "googleDrive.error.unknown": "تعذّر الاتصال بـ Google Drive.",
+
+  // Privacy page
+  "privacy.title": "الخصوصية",
+  "privacy.linkFromLogin": "الخصوصية",
 };
 
 export const dictionaries: Record<Locale, Messages> = { en, ar };

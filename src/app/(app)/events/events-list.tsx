@@ -120,7 +120,6 @@ export function EventsList() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t("events.searchPlaceholder")}
               className="h-9 w-[240px] ps-8"
-              dir="auto"
             />
           </div>
 

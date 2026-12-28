@@ -137,7 +137,6 @@ export function ManagementDetail({ management, applications }: Props) {
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={t("common.searchContent")}
                   className="h-9 w-[200px] ps-8"
-                  dir="auto"
                 />
               </div>
               <Select value={statusFilter} onValueChange={setStatusFilter}>

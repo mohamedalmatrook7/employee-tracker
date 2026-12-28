@@ -119,7 +119,6 @@ export function IncomingCasesList({
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t("incomingCases.searchPlaceholder")}
             className="h-9 w-[240px] ps-8"
-            dir="auto"
           />
         </div>
         <div className="ms-auto">

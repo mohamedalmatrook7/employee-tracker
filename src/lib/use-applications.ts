@@ -15,6 +15,7 @@ export type ApplicationRow = {
   school_name: string | null;
   employee_id: string;
   employees: { name: string } | null;
+  application_files: { status: string }[] | null;
 };
 
 // Unique realtime channel name per hook instance.
@@ -41,7 +42,7 @@ export function useApplications() {
       // loads, those fields just come back undefined.
       const { data } = await supabase
         .from("applications")
-        .select("*, employees(name)")
+        .select("*, employees(name), application_files(status)")
         .order("application_date", { ascending: false });
       if (!active) return;
       setRows((data ?? []) as unknown as ApplicationRow[]);
@@ -64,6 +65,11 @@ export function useApplications() {
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "employees" },
+        schedule
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "application_files" },
         schedule
       )
       .subscribe();

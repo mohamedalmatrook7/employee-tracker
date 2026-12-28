@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpDown, ClipboardList, Search } from "lucide-react";
+import { ArrowUpDown, ClipboardList, Paperclip, Search } from "lucide-react";
 
 import { formatDate, truncate } from "@/lib/format";
 import { useApplications } from "@/lib/use-applications";
@@ -105,6 +105,10 @@ export function ApplicationsList({
 
   const total = applications.length;
 
+  function fileCount(a: (typeof visible)[number]) {
+    return a.application_files?.filter((f) => f.status === "ready").length ?? 0;
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -115,7 +119,6 @@ export function ApplicationsList({
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t("applications.searchPlaceholder")}
             className="h-9 w-[220px] ps-8"
-            dir="auto"
           />
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -199,7 +202,15 @@ export function ApplicationsList({
                     </TableCell>
                     <TableCell dir="auto">{truncate(a.content, 60)}</TableCell>
                     <TableCell>
-                      <StatusBadge status={a.status} />
+                      <div className="flex items-center gap-2">
+                        <StatusBadge status={a.status} />
+                        {fileCount(a) > 0 && (
+                          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                            <Paperclip className="h-3.5 w-3.5" />
+                            {fileCount(a)}
+                          </span>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -234,7 +245,15 @@ export function ApplicationsList({
                       {truncate(a.content, 60)}
                     </p>
                   </div>
-                  <StatusBadge status={a.status} />
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <StatusBadge status={a.status} />
+                    {fileCount(a) > 0 && (
+                      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                        <Paperclip className="h-3.5 w-3.5" />
+                        {fileCount(a)}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
             ))}

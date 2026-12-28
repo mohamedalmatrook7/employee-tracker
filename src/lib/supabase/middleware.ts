@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/database.types";
 
 // Routes that an unauthenticated user is allowed to reach.
-const PUBLIC_PATHS = ["/login", "/forgot-password", "/set-password"];
+const PUBLIC_PATHS = ["/login", "/forgot-password", "/set-password", "/privacy"];
 
 function isPublicPath(pathname: string) {
   return PUBLIC_PATHS.some(
