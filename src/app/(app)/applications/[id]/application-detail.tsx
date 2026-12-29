@@ -15,7 +15,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import type { Application, Employee } from "@/lib/database.types";
+import type { Application, ApplicationFile, Employee } from "@/lib/database.types";
+import { AttachmentsSection } from "@/components/attachments-section";
 import { formatDate, todayISO } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/provider";
 import {
@@ -48,9 +49,11 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 type Props = {
   application: Application;
   employee: Employee | null;
+  files: ApplicationFile[];
 };
 
-export function ApplicationDetail({ application, employee }: Props) {
+export function ApplicationDetail({ application, employee, files }: Props) {
+  const readyFileCount = files.filter((f) => f.status === "ready").length;
   const router = useRouter();
   const { t } = useI18n();
   const searchParams = useSearchParams();
@@ -193,6 +196,16 @@ export function ApplicationDetail({ application, employee }: Props) {
         </CardContent>
       </Card>
 
+      {/* Attachments */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">{t("attachments.title")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <AttachmentsSection applicationId={application.id} initialFiles={files} />
+        </CardContent>
+      </Card>
+
       {/* Feedback */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
@@ -252,12 +265,17 @@ export function ApplicationDetail({ application, employee }: Props) {
         open={editOpen}
         onOpenChange={setEditOpen}
         application={application}
+        initialFiles={files}
       />
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         title={t("appDetail.deleteTitle")}
-        description={t("appDetail.deleteDesc")}
+        description={
+          readyFileCount > 0
+            ? t("appDetail.deleteDescWithFiles", { count: String(readyFileCount) })
+            : t("appDetail.deleteDesc")
+        }
         confirmLabel={t("common.delete")}
         onConfirm={async () => {
           const res = await deleteApplication(

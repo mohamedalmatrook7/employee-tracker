@@ -13,6 +13,8 @@ export type Json =
 export type ApplicationStatus = "pending" | "done";
 export type VisitStatus = "pending" | "done";
 export type ProfileRole = "admin" | "user";
+export type ApplicationFileStatus = "pending" | "ready";
+export type GoogleDriveConnectionStatus = "disconnected" | "connected" | "error";
 
 export interface Database {
   public: {
@@ -382,6 +384,90 @@ export interface Database {
         };
         Relationships: [];
       };
+      application_files: {
+        Row: {
+          id: string;
+          supervisor_id: string;
+          application_id: string;
+          file_name: string;
+          size_bytes: number;
+          drive_file_id: string | null;
+          status: ApplicationFileStatus;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          supervisor_id: string;
+          application_id: string;
+          file_name: string;
+          size_bytes?: number;
+          created_at?: string;
+          // drive_file_id / status: not writable by `authenticated` — see
+          // migration 0011. Only service_role sets these (upload confirm).
+        };
+        Update: {
+          id?: string;
+          supervisor_id?: string;
+          application_id?: string;
+          file_name?: string;
+          size_bytes?: number;
+          drive_file_id?: string | null;
+          status?: ApplicationFileStatus;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      google_drive_connection: {
+        Row: {
+          id: string;
+          account_email: string | null;
+          refresh_token_encrypted: string | null;
+          status: GoogleDriveConnectionStatus;
+          last_error: string | null;
+          connected_at: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          account_email?: string | null;
+          refresh_token_encrypted?: string | null;
+          status?: GoogleDriveConnectionStatus;
+          last_error?: string | null;
+          connected_at?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          account_email?: string | null;
+          refresh_token_encrypted?: string | null;
+          status?: GoogleDriveConnectionStatus;
+          last_error?: string | null;
+          connected_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      drive_folders: {
+        Row: {
+          key: string;
+          drive_folder_id: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          key: string;
+          drive_folder_id: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          key?: string;
+          drive_folder_id?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
@@ -402,3 +488,8 @@ export type Notice = Database["public"]["Tables"]["notices"]["Row"];
 export type IncomingCase =
   Database["public"]["Tables"]["incoming_cases"]["Row"];
 export type School = Database["public"]["Tables"]["schools"]["Row"];
+export type ApplicationFile =
+  Database["public"]["Tables"]["application_files"]["Row"];
+export type GoogleDriveConnection =
+  Database["public"]["Tables"]["google_drive_connection"]["Row"];
+export type DriveFolder = Database["public"]["Tables"]["drive_folders"]["Row"];

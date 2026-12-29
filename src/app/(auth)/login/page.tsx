@@ -87,10 +87,16 @@ function LoginForm() {
             />
           </div>
         </CardContent>
-        <CardFooter>
+        <CardFooter className="flex-col gap-3">
           <Button type="submit" className="w-full" disabled={loading}>
             {loading ? t("login.loggingIn") : t("login.submit")}
           </Button>
+          <Link
+            href="/privacy"
+            className="text-xs text-muted-foreground underline-offset-4 hover:underline"
+          >
+            {t("privacy.linkFromLogin")}
+          </Link>
         </CardFooter>
       </form>
     </Card>

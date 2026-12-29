@@ -136,6 +136,52 @@ export async function deleteApplication(
     .eq("id", id)
     .maybeSingle();
 
+  // Trash every attached PDF in Drive first. If Drive can't be reached,
+  // delete nothing — the DB rows survive so the files aren't orphaned.
+  // Rows that never got confirmed (status "pending", drive_file_id null)
+  // can still have real bytes in Drive — the PUT can succeed even when
+  // confirm never does — so those are looked up by their own
+  // `applicationFileId` appProperty in the application's folder instead of
+  // being skipped (not by file name — two files in one application can
+  // share a name). Without this, deleting the whole application would
+  // silently discard those rows without ever trashing their (unknown to
+  // us) Drive files, leaving them orphaned forever with nothing left
+  // pointing at them.
+  const { data: files } = await supabase
+    .from("application_files")
+    .select("id, application_id, supervisor_id, drive_file_id")
+    .eq("application_id", id);
+  if (files && files.length > 0) {
+    const { trashDriveFile } = await import("@/lib/google-drive/client");
+    const { findOrphanDriveFileId } = await import("@/lib/application-files/server");
+    try {
+      for (const f of files) {
+        const driveFileId = f.drive_file_id ?? (await findOrphanDriveFileId(supabase, f));
+        if (driveFileId) await trashDriveFile(driveFileId);
+      }
+    } catch (err) {
+      return {
+        error:
+          err instanceof Error
+            ? err.message
+            : "Could not remove the attached files from Drive.",
+      };
+    }
+
+    // Delete the file rows with the service-role client: migration 0011
+    // doesn't grant `authenticated` DELETE on application_files (see
+    // CLAUDE.md), and a `applications_block_delete_with_files` trigger
+    // blocks deleting the application below until its files are gone —
+    // deleting is no longer left to `on delete cascade`.
+    const { createServiceRoleClient } = await import("@/lib/supabase/service-role");
+    const serviceRole = createServiceRoleClient();
+    const { error: filesDeleteError } = await serviceRole
+      .from("application_files")
+      .delete()
+      .eq("application_id", id);
+    if (filesDeleteError) return { error: filesDeleteError.message };
+  }
+
   const { error } = await supabase.from("applications").delete().eq("id", id);
   if (error) return { error: error.message };
   revalidatePath("/dashboard");
